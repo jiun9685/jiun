@@ -348,8 +348,12 @@ function addMarker(html, pos, onClick){
 const PREVIEW = () => LIVE && S.realRole && S.viewer!==S.realRole;   // Jiun 이 준영 화면을 미리보는 중
 function previewBlock(){ if(!PREVIEW()) return false; toast('미리보기라 눌러도 바뀌지 않아요',2000); return true }
 const isNew = q => !q.done && S.viewer==='bf' && !q.seen.bf;
+function homeLabel(p){   // 준영 화면에선 지언 집을 '우리집' 대신 '지언이네'로
+  const l=PEOPLE[p].homeLabel||'';
+  if(p==='me' && S.viewer==='bf'){ const area=l.split('·')[1]; return '지언이네'+(area?' ·'+area:'') }
+  return l }
 function homeHtml(p){
-  return `<div class="pin home ${p}"><div class="ring"></div><div class="core">${svg('home')}</div><div class="dist">${esc(PEOPLE[p].homeLabel)}</div></div>`;
+  return `<div class="pin home ${p}"><div class="ring"></div><div class="core">${svg('home')}</div><div class="dist">${esc(homeLabel(p))}</div></div>`;
 }
 function questHtml(q){
   return `<div class="pin ${q.done?'done':''} ${isNew(q)?'new':''}"><div class="ring"></div>
