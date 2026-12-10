@@ -92,7 +92,7 @@ html,body{margin:0;height:100%;background:var(--ink);font-family:Pretendard,-app
 /* ---------- 하단 ---------- */
 .bottom{position:fixed;z-index:1000;left:0;right:0;bottom:0;padding:12px 14px calc(env(safe-area-inset-bottom) + 14px);display:flex;gap:10px;
   background:linear-gradient(rgba(20,23,43,0),var(--ink) 45%)}
-.bottom .btn{padding:14px;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.35);position:relative}
+.bottom .btn{padding:14px 12px;font-size:15px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.35);position:relative}
 .bottom .ghost{background:var(--navy);color:var(--txt);padding:14px 16px}
 .bottom .shopbtn{display:flex;align-items:center;justify-content:center;gap:6px}
 .bottom .shopbtn svg{width:17px;height:17px}
@@ -173,14 +173,14 @@ html,body{margin:0;height:100%;background:var(--ink);font-family:Pretendard,-app
 .rel .pill{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translateX(-50%);background:rgba(28,26,48,.9);
   display:flex;align-items:center;gap:12px;padding:10px 18px;font-weight:800;font-size:17px;white-space:nowrap;box-shadow:0 6px 24px rgba(0,0,0,.35)}
 .rel .pill .sep{width:1px;height:18px;background:rgba(255,255,255,.35)}
-.rel .pill svg{width:24px;height:24px}
+.rel .pill svg{height:26px}
 .rel .pill .dd{color:var(--pink2)}
 .rel .exit{position:absolute;right:16px;bottom:calc(env(safe-area-inset-bottom) + 26px);background:none;border:0;color:#fff;font:inherit;font-weight:800;font-size:15px;display:flex;align-items:center;gap:6px;cursor:pointer}
 .rel .exit b{width:26px;height:26px;border-radius:50%;background:#fff;color:#222;display:grid;place-items:center;font-size:13px}
 @media (max-width:520px){.rel .pill{font-size:14px;gap:8px;padding:9px 12px;bottom:calc(env(safe-area-inset-bottom) + 64px)}.rel .exit{bottom:calc(env(safe-area-inset-bottom) + 18px)}}
 @media (max-aspect-ratio:4/5){.rel .photo{height:72%}.rel .nm{top:7%}}
-.bottom .relbtn{display:flex;align-items:center;justify-content:center;padding:14px 13px}
-.bottom .relbtn svg{width:18px;height:18px;color:var(--pink)}
+.bottom .btn{white-space:nowrap}
+@media (max-width:400px){.bottom{gap:8px}.bottom .btn{font-size:14px;padding:14px 11px}.bottom .ghost{padding:14px 11px}}
 </style>
 </head>
 <body>
@@ -390,7 +390,7 @@ function render(){
   const newQ=S.quests.filter(isNew).length;
   document.getElementById('bottom').innerHTML =
     `<button class="btn ghost" onclick="openList()">목록${newQ?`<span class="cnt">${newQ}</span>`:''}</button>`+
-    `<button class="btn ghost relbtn" onclick="openRel()" aria-label="관계도">${svg('heart')}</button>`+
+    `<button class="btn ghost" onclick="openRel()">관계도</button>`+
     `<button class="btn ghost shopbtn" ${v==='bf'?'style="flex:1"':''} onclick="openShop()">${svg('shop')}상점${v==='me'&&unused?`<span class="cnt">${unused}</span>`:''}</button>`+
     (v==='me'?`<button class="btn" onclick="startPlace()">+ 퀘스트 보내기</button>`:'');
   if(popId){const q=S.quests.find(x=>x.id===popId); if(q) pop.setHTML(cardHtml(q)); else closePop();}
@@ -423,7 +423,12 @@ function dday(){ const t=new Date(); t.setHours(0,0,0,0); const n=Math.round((WE
   return n>0?`결혼까지 D-${n}`:n===0?'결혼 D-DAY':`결혼 D+${-n}` }
 const relStage = t => t>0 ? Math.min(4,Math.ceil(Math.min(t,REL_MAX)/(REL_MAX/4))) : 0;   // 1~25:1단계 … 76~100:4단계
 function relHeart(frac){ const o=Math.round(frac*100);
-  return `<svg viewBox="0 0 24 24"><defs><linearGradient id="rh" x1="0" y1="1" x2="0" y2="0"><stop offset="${o}%" stop-color="#ff6fa0"/><stop offset="${o}%" stop-color="#8d8aa8"/></linearGradient></defs><path fill="url(#rh)" d="${ICONS.heart.d}"/></svg>` }
+  return `<svg viewBox="0 0 24 24" style="width:24px"><defs><linearGradient id="rh" x1="0" y1="1" x2="0" y2="0"><stop offset="${o}%" stop-color="#ff6fa0"/><stop offset="${o}%" stop-color="#8d8aa8"/></linearGradient></defs><path fill="url(#rh)" d="${ICONS.heart.d}"/></svg>` }
+function relIcon(stage){   // 두 사람 픽토그램: 단계가 오를수록 가까워지고, 4단계엔 하트
+  const pos=[[6,34],[10,30],[13.5,26.5],[16.2,23.8],[16.2,23.8]][stage], on=stage>0;
+  const man=on?'#7cc4ff':'#8d8aa8', wom=on?'#ff8db3':'#8d8aa8';
+  const fig=(x,c)=>`<circle cx="${x}" cy="7" r="3.4" fill="${c}"/><path d="M${x-4.4} 22v-6.5a4.4 4.4 0 0 1 8.8 0V22z" fill="${c}"/>`;
+  return `<svg viewBox="0 -7 40 31" style="width:40px">${fig(pos[0],man)}${fig(pos[1],wom)}${stage===4?'<path transform="translate(15.8 -7.4) scale(.35)" fill="#ff4f8b" d="'+ICONS.heart.d+'"/>':''}</svg>` }
 async function openRel(){
   const total=Math.min(REL_MAX,earned()), stage=relStage(total);
   const el=document.getElementById('rel'); closePop(); closeSheet();
