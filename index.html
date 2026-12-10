@@ -83,6 +83,11 @@ html,body{margin:0;height:100%;background:var(--ink);font-family:Pretendard,-app
 .btn:disabled{opacity:.5}
 .stamp{margin-top:12px;text-align:center;font-weight:800;color:var(--pink2);border:1.5px dashed var(--pink2);padding:8px}
 .sent{margin-top:12px;font-size:12.5px;color:var(--sub)}
+.timer{margin-top:10px;font-size:12.5px;color:var(--sub);display:flex;align-items:center;gap:6px}.timer b{color:#fff;font-variant-numeric:tabular-nums}
+.timer svg{width:14px;height:14px}
+.btn.wait{background:#2a2e52;color:var(--sub);cursor:default}
+.lk{color:#7cc4ff;text-decoration:underline;word-break:break-all}
+.ufield{display:flex;gap:8px}.ufield input{flex:1}.ufield .btn{flex:none;padding:0 12px}
 
 /* ---------- 하단 ---------- */
 .bottom{position:fixed;z-index:1000;left:0;right:0;bottom:0;padding:12px 14px calc(env(safe-area-inset-bottom) + 14px);display:flex;gap:10px;
@@ -212,6 +217,14 @@ const PICK = ['home','shirt','coffee','food','bag','gift','heart','star'];
 const PICK_SHOP = ['gift','food','coffee','movie','hand','heart','star','bag'];
 function svg(n){const i=ICONS[n]||ICONS.star;
   return `<svg viewBox="0 0 24 24" ${i.fill?'fill="currentColor"':'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"'}><path d="${i.d}"/></svg>`}
+const linkify = t => esc(t).replace(/(https?:\/\/[^\s<]+|www\.[^\s<]+)/g, u => {
+  const tail=(u.match(/[).,!?]+$/)||[''])[0]; const core=tail?u.slice(0,-tail.length):u;
+  const href=/^https?:/.test(core)?core:'https://'+core;
+  return `<a class="lk" href="${href}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${core}</a>${tail}` });
+const locked = q => !q.done && q.unlock && q.unlock > Date.now();
+function left(ms){ ms=Math.max(0,ms); const d=Math.floor(ms/864e5), h=Math.floor(ms%864e5/36e5), m=Math.floor(ms%36e5/6e4), sec=Math.floor(ms%6e4/1e3);
+  return d?`${d}일 ${h}시간 ${m}분`:h?`${h}시간 ${m}분`:`${m}분 ${sec}초` }
+const whenTxt = t => { const d=new Date(t); return `${d.getMonth()+1}/${d.getDate()} ${d.getHours()<12?'오전':'오후'} ${(d.getHours()%12)||12}:${String(d.getMinutes()).padStart(2,'0')}` };
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function subj(n){const c=n.charCodeAt(n.length-1);
   if(c>=0xAC00&&c<=0xD7A3) return n+((c-0xAC00)%28?'이가':'가');
@@ -316,11 +329,12 @@ function cardHtml(q){
   const v=S.viewer, from=PEOPLE.me;
   let action;
   if(q.done) action=`<div class="stamp">${v==='me'?esc(PEOPLE.bf.name)+' ':''}퀘스트 완료! ♥ 획득</div>`;
-  else if(v==='me') action=`<div class="sent">${esc(PEOPLE.bf.name)}에게 보낸 퀘스트예요.</div><div class="qbtns"><button class="btn" onclick="editQ('${q.id}')">수정</button><button class="btn ghost" onclick="delQ('${q.id}')">삭제</button></div>`;
+  else if(v==='me') action=`${locked(q)?`<div class="timer">${svg('lock')}${whenTxt(q.unlock)}부터 완료 가능 · <b class="cd" data-t="${q.unlock}">${left(q.unlock-Date.now())}</b></div>`:''}<div class="sent">${esc(PEOPLE.bf.name)}에게 보낸 퀘스트예요.</div><div class="qbtns"><button class="btn" onclick="editQ('${q.id}')">수정</button><button class="btn ghost" onclick="delQ('${q.id}')">삭제</button></div>`;
+  else if(locked(q)) action=`<div class="timer">${svg('lock')}${whenTxt(q.unlock)}부터 완료할 수 있어요</div><div class="qbtns"><button class="btn wait" onclick="toast('아직 열리지 않았어요')">남은 시간 <b class="cd" data-t="${q.unlock}">${left(q.unlock-Date.now())}</b></button></div>`;
   else action=`<div class="qbtns"><button class="btn sky" onclick="doneQ('${q.id}')">완료하기</button></div>`;
   return `<div class="qcard">${isNew(q)?'<div class="tag">새로운 퀘스트</div>':''}
     <div class="qhead"><div class="badge">${esc(from.badge)}</div><div class="qtitle">${esc(q.title)}</div></div>
-    <div class="qdesc"><span class="rw">+${svg('heart')}</span> ${esc(subj(from.name))} 이거 정말 고마워할 거예요.${q.desc?'<br>'+esc(q.desc):''}</div>
+    <div class="qdesc"><span class="rw">+${svg('heart')}</span> ${esc(subj(from.name))} 이거 정말 고마워할 거예요.${q.desc?'<br>'+linkify(q.desc):''}</div>
     <div class="qfoot"><span>${svg('pin')}${esc(q.place||'지도 위 장소')}</span><span>${fmt(dist(PEOPLE[v].home,q))}</span></div>
     ${action}</div>`;
 }
@@ -365,6 +379,10 @@ function banner(kicker,title,qid){ const b=document.getElementById('banner');
   b.innerHTML=`<div class="badge">${esc(PEOPLE.me.badge)}</div><div><span class="k">${esc(kicker)}</span><div class="bt">${esc(title)}</div></div>`;
   b.onclick=()=>{b.classList.remove('show'); const q=qid&&S.quests.find(x=>x.id===qid); if(q){closeSheet();openQ(q)} else if(!qid) openShop()};
   b.classList.add('show'); clearTimeout(banner.t); banner.t=setTimeout(()=>b.classList.remove('show'),4500) }
+/* 남은 시간 1초마다, 시간이 되면 카드 새로 그림 */
+setInterval(()=>{ const now=Date.now(); let opened=false;
+  document.querySelectorAll('.cd[data-t]').forEach(el=>{ const t=+el.dataset.t; if(t<=now) opened=true; else el.textContent=left(t-now) });
+  if(opened) render(); },1000);
 let prevSnap=null;
 function notifyChanges(){
   const snap={q:new Set(S.quests.map(q=>q.id)),done:new Set(S.quests.filter(q=>q.done).map(q=>q.id)),p:new Set(S.purchases.map(p=>p.id))};
@@ -393,6 +411,7 @@ function toast(t,ms=1800){const el=document.getElementById('toast');el.textConte
 
 async function doneQ(id){
   if(previewBlock()) return;
+  { const q0=S.quests.find(x=>x.id===id); if(q0&&locked(q0)){ toast('아직 열리지 않았어요'); return } }
   const ok=await act(()=>{S.quests.find(x=>x.id===id).done=true},
     async()=>chk(await sb.from('quests').update({done:true,done_at:new Date().toISOString()}).eq('id',id)));
   const q=S.quests.find(x=>x.id===id); if(ok&&q){openQ(q,false);toast('♥ 획득!');play('heart')}
@@ -405,7 +424,7 @@ let placing=false, draft=null;
 function startPlace(){ if(S.viewer!=='me')return; draft={icon:'star',title:'',desc:'',place:''};
   placing=true;closePop();closeSheet();toast('지도에서 퀘스트 위치를 눌러 주세요',0) }
 function editQ(id){ const q=S.quests.find(x=>x.id===id); if(!q||S.viewer!=='me')return;
-  draft={id:q.id,title:q.title,desc:q.desc||'',place:q.place||'',icon:q.icon,lat:q.lat,lng:q.lng};
+  draft={id:q.id,title:q.title,desc:q.desc||'',place:q.place||'',icon:q.icon,lat:q.lat,lng:q.lng,unlock:q.unlock||null};
   closePop(); openForm() }
 function movePlace(){ keepDraft(); placing=true; closeSheet(); toast('새 위치를 지도에서 눌러 주세요',0) }
 map.on('click',e=>{
@@ -417,12 +436,15 @@ function pickers(id,list,cur){
 function bindPick(id,key,num){document.getElementById(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;
   draft[key]=num?+b.dataset.n:b.dataset.n; document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b))}}
 function keepDraft(){ const g=i=>document.getElementById(i); if(!g('fT'))return;
-  draft.title=g('fT').value; draft.desc=g('fD').value; draft.place=g('fP').value }
+  draft.title=g('fT').value; draft.desc=g('fD').value; draft.place=g('fP').value;
+  draft.unlock = g('fU')&&g('fU').value ? new Date(g('fU').value).getTime() : null }
+function toLocalInput(t){ const d=new Date(t), z=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}` }
 function openForm(){
   const edit=!!draft.id;
   sheet(`<h3><div class="badge">${esc(PEOPLE.me.badge)}</div>${edit?'퀘스트 수정':esc(PEOPLE.bf.name)+'에게 보낼 퀘스트'}</h3>
     <div class="field"><label>퀘스트 이름</label><input id="fT" placeholder="예: 드라이클리닝 픽업하기" maxlength="30" value="${esc(draft.title)}"></div>
     <div class="field"><label>한마디</label><textarea id="fD" placeholder="예: 제발요오오오!" maxlength="80">${esc(draft.desc)}</textarea></div>
+    <div class="field"><label>완료 가능 시간 (선택 · 비우면 바로 가능)</label><div class="ufield"><input id="fU" type="datetime-local" value="${draft.unlock?toLocalInput(draft.unlock):''}"><button type="button" class="btn ghost" onclick="document.getElementById('fU').value=''">없음</button></div></div>
     <div class="field"><label>장소 이름</label><input id="fP" placeholder="예: 합정역 근처 세탁소" maxlength="30" value="${esc(draft.place)}"></div>
     ${edit?`<div class="field"><label>위치</label><button type="button" class="btn ghost" style="width:100%" onclick="movePlace()">${draft.moved?'새 위치로 바뀜 · 다시 찍기':'지도에서 위치 다시 찍기'}</button></div>`:''}
     <div class="field"><label>아이콘</label>${pickers('fI',PICK,draft.icon)}</div>
@@ -433,8 +455,8 @@ function openForm(){
 async function submitQ(){
   keepDraft(); const t=draft.title.trim(); if(!t){document.getElementById('fT').focus();return}
   document.getElementById('fGo').disabled=true;
-  const f={title:t,desc:draft.desc.trim(),place:draft.place.trim(),icon:draft.icon,reward:1,lat:draft.lat,lng:draft.lng};
-  const row={title:f.title,descr:f.desc,place:f.place,icon:f.icon,reward:f.reward,lat:f.lat,lng:f.lng};
+  const f={title:t,desc:draft.desc.trim(),place:draft.place.trim(),icon:draft.icon,reward:1,lat:draft.lat,lng:draft.lng,unlock:draft.unlock||null};
+  const row={title:f.title,descr:f.desc,place:f.place,icon:f.icon,reward:f.reward,lat:f.lat,lng:f.lng,unlock_at:f.unlock?new Date(f.unlock).toISOString():null};
   let id=draft.id, ok;
   if(id){
     ok=await act(()=>{const q=S.quests.find(x=>x.id===id); Object.assign(q,f); q.seen.bf=false},
@@ -458,7 +480,7 @@ function openShop(){
               : `<button class="btn sky mini" onclick="buy('${it.id}')">♥${it.price} 구매</button>`)
       : `<div class="r">♥${it.price}</div><button class="btn ghost mini" onclick="openItemForm('${it.id}')">수정</button><button class="btn ghost mini" onclick="delItem('${it.id}')">삭제</button>`;
     return `<div class="item static ${lock?'locked':''}"><div class="ic">${svg(lock?'lock':it.icon)}</div>
-      <div class="grow"><div class="t">${esc(it.title)}</div>${it.descr?`<div class="s">${esc(it.descr)}</div>`:''}${lock?`<div class="s">♥${it.price}</div>`:''}</div>${right}</div>`;
+      <div class="grow"><div class="t">${esc(it.title)}</div>${it.descr?`<div class="s">${linkify(it.descr)}</div>`:''}${lock?`<div class="s">♥${it.price}</div>`:''}</div>${right}</div>`;
   };
   const ps=[...S.purchases].sort((a,b)=>b.created-a.created);
   const pRow=p=>`<div class="item static ${p.used?'done':''}"><div class="ic">${svg(p.icon)}</div>
@@ -516,7 +538,7 @@ function openList(){
   const v=S.viewer, by=(a,b)=>b.created-a.created;
   const open=S.quests.filter(q=>!q.done).sort(by), done=S.quests.filter(q=>q.done).sort(by);
   const row=q=>`<div class="item ${q.done?'done':''}" onclick="goQ('${q.id}')"><div class="ic">${svg(q.done?'check':q.icon)}</div>
-    <div class="grow"><div class="t">${esc(q.title)}</div><div class="s">${esc(q.place||'')} · ${fmt(dist(PEOPLE[v].home,q))}${isNew(q)?' · <b style="color:var(--pink2)">NEW</b>':''}</div></div><div class="r">+♥</div></div>`;
+    <div class="grow"><div class="t">${esc(q.title)}</div><div class="s">${esc(q.place||'')} · ${fmt(dist(PEOPLE[v].home,q))}${isNew(q)?' · <b style="color:var(--pink2)">NEW</b>':''}${locked(q)?` · ⏳<span class="cd" data-t="${q.unlock}">${left(q.unlock-Date.now())}</span>`:''}</div></div><div class="r">+♥</div></div>`;
   const sec=(h,a)=>`<h4>${h} (${a.length})</h4>`+(a.length?a.map(row).join(''):'<div class="empty">없어요</div>');
   sheet(`<h3>퀘스트 목록</h3><div class="list">${sec(v==='me'?'진행 중':'받은 퀘스트',open)}${sec('완료',done)}</div>
     <button class="reset" onclick="toggleSound()">알림음 ${soundOn?'끄기':'켜기'}</button><br>${LIVE?'<button class="reset" onclick="logout()">로그아웃</button>':'<button class="reset" onclick="resetAll()">시안 데이터 처음으로 되돌리기</button>'}`,'list');
@@ -525,8 +547,8 @@ function goQ(id){const q=S.quests.find(x=>x.id===id);closeSheet();map.jumpTo({zo
 function resetAll(){if(!confirm('시안 데이터를 처음 상태로 되돌릴까요?'))return;S=seed();save();closeSheet();render()}
 
 let sheetKind=null;
-function sheet(html,kind){sheetKind=kind;const s=document.getElementById('sheet');s.innerHTML=html;document.getElementById('dim').style.display='block';requestAnimationFrame(()=>s.classList.add('open'))}
-function closeSheet(){sheetKind=null;document.getElementById('sheet').classList.remove('open');document.getElementById('dim').style.display='none'}
+function sheet(html,kind){sheetKind=kind;const s=document.getElementById('sheet');s.innerHTML=html;document.getElementById('dim').style.display='block';cancelAnimationFrame(sheet.raf);sheet.raf=requestAnimationFrame(()=>s.classList.add('open'))}
+function closeSheet(){sheetKind=null;cancelAnimationFrame(sheet.raf);document.getElementById('sheet').classList.remove('open');document.getElementById('dim').style.display='none'}
 
 /* ===== 서버 모드: 로그인·불러오기·실시간 ===== */
 async function reload(){
@@ -536,7 +558,7 @@ async function reload(){
     sb.from('purchases').select('*')]);
   [q,i,p].forEach(chk);
   S.quests=q.data.map(r=>({id:r.id,from:'me',title:r.title,desc:r.descr,place:r.place,icon:r.icon,reward:r.reward,
-    lat:r.lat,lng:r.lng,created:Date.parse(r.created_at),done:r.done,seen:{me:true,bf:r.seen_bf}}));
+    lat:r.lat,lng:r.lng,unlock:r.unlock_at?Date.parse(r.unlock_at):null,created:Date.parse(r.created_at),done:r.done,seen:{me:true,bf:r.seen_bf}}));
   S.items=i.data.map(r=>({id:r.id,title:r.title,descr:r.descr,icon:r.icon,price:r.price}));
   S.purchases=p.data.map(r=>({id:r.id,title:r.title,icon:r.icon,price:r.price,created:Date.parse(r.created_at),used:r.used}));
   render(); notifyChanges();
