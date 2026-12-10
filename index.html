@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#14172b">
+<title>Jiun</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+<style>
+:root{
+  --navy:#1b1e3a; --navy2:#252a52; --ink:#14172b;
+  --pink:#ff4f8b; --pink2:#ff8db3; --sky:#5ab8ff;
+  --line:rgba(255,255,255,.14); --txt:#e9eaf5; --sub:#b7b9d3;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--ink);font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--txt)}
+#map{position:fixed;inset:0;background:#d6d5e6}
+.maplibregl-ctrl-bottom-right{bottom:78px}
+.maplibregl-ctrl-attrib{font-size:9px}
+
+/* ---------- 상단 ---------- */
+.top{position:fixed;left:0;right:0;top:0;z-index:1000;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;
+  display:flex;align-items:center;gap:10px;background:linear-gradient(var(--ink) 55%,rgba(20,23,43,0))}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:20px;letter-spacing:.5px}
+.badge{width:30px;height:30px;border-radius:5px;background:var(--pink);color:#fff;display:grid;place-items:center;font-weight:800;font-size:17px;flex:none}
+.badge.bf{background:var(--sky)}
+.hearts{margin-left:auto;display:flex;gap:6px}
+.hchip{display:flex;align-items:center;gap:5px;background:var(--navy);border:1px solid var(--line);border-radius:20px;padding:6px 12px;font-size:13px;font-weight:700}
+.hchip svg{width:13px;height:13px;color:var(--sky)}
+.hchip b{font-size:15px}
+.who{position:fixed;z-index:1000;top:calc(env(safe-area-inset-top) + 56px);left:14px;display:flex;background:var(--navy);border:1px solid var(--line);border-radius:20px;padding:3px;font-size:12px}
+.who:empty{display:none}
+.who button{border:0;background:none;color:var(--sub);padding:5px 11px;border-radius:16px;font:inherit;font-weight:700;cursor:pointer}
+.who button.on{background:var(--pink);color:#fff}
+.who button.on.bf{background:var(--sky)}
+.who .lb{color:var(--sub);padding:5px 6px 5px 9px;opacity:.8}
+
+/* ---------- 핀 ---------- */
+.pin{position:relative;width:52px;height:52px;cursor:pointer}
+.pin .ring{position:absolute;inset:0;border-radius:50%;border:4px solid #fff;border-right-color:var(--navy);border-bottom-color:var(--navy);transform:rotate(-20deg);box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.pin .core{position:absolute;inset:7px;border-radius:50%;background:#fff;display:grid;place-items:center;color:var(--navy)}
+.pin .core svg{width:22px;height:22px}
+.pin.home .core{background:#ffe1ec;color:var(--pink)}
+.pin.home.bf .core{background:#dff0ff;color:#2a8ee0}
+.pin .hb{position:absolute;right:-3px;top:-3px;width:19px;height:19px;border-radius:50%;background:var(--pink);display:grid;place-items:center;color:#fff;border:2px solid #fff}
+.pin .hb svg{width:10px;height:10px}
+.pin .dist{position:absolute;top:55px;left:50%;transform:translateX(-50%);white-space:nowrap;font-weight:800;font-size:13px;color:#fff;
+  text-shadow:0 0 3px #000,0 0 3px #000,0 1px 4px #000}
+.pin.done .core{background:#c9cbd8;color:#fff}
+.pin.done .ring{border-color:#9a9db3}
+.pin.new .ring{animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,79,139,.7)}100%{box-shadow:0 0 0 14px rgba(255,79,139,0)}}
+
+/* ---------- 퀘스트 카드 ---------- */
+.qpop{z-index:5}
+.qpop .maplibregl-popup-content{background:none;box-shadow:none;padding:0;border-radius:0}
+.qpop .maplibregl-popup-tip{display:none}
+.qcard{position:relative;width:300px;background:rgba(27,30,58,.96);border:1.5px solid #c9a3c4;box-shadow:0 0 0 3px rgba(27,30,58,.55),0 10px 30px rgba(0,0,0,.45);
+  padding:16px 16px 14px;color:var(--txt);font-family:Pretendard,-apple-system,"Malgun Gothic",sans-serif}
+.qcard .tag{position:absolute;right:-2px;top:-13px;background:var(--pink);color:#fff;font-size:11px;font-weight:800;padding:3px 8px}
+.qhead{display:flex;align-items:center;gap:10px}
+.qtitle{font-size:19px;font-weight:800;line-height:1.25;color:#fff}
+.qdesc{margin-top:9px;font-size:13.5px;line-height:1.55;color:var(--txt)}
+.qdesc .rw{color:var(--pink2);font-weight:800}
+.qdesc .rw svg{width:12px;height:12px;vertical-align:-1px;color:var(--pink)}
+.qfoot{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--sub)}
+.qfoot svg{width:13px;height:13px;vertical-align:-2px;margin-right:3px}
+.qbtns{margin-top:12px;display:flex;gap:8px}
+.btn{flex:1;border:0;padding:10px;font:inherit;font-weight:800;font-size:14px;cursor:pointer;background:var(--pink);color:#fff}
+.btn:focus{outline:none}
+.btn.ghost{flex:none;background:transparent;color:var(--sub);border:1px solid var(--line);padding:10px 14px}
+.btn.sky{background:var(--sky)}
+.btn.mini{flex:none;padding:8px 12px;font-size:13px;white-space:nowrap}
+.btn:disabled{opacity:.5}
+.stamp{margin-top:12px;text-align:center;font-weight:800;color:var(--pink2);border:1.5px dashed var(--pink2);padding:8px}
+.sent{margin-top:12px;font-size:12.5px;color:var(--sub)}
+
+/* ---------- 하단 ---------- */
+.bottom{position:fixed;z-index:1000;left:0;right:0;bottom:0;padding:12px 14px calc(env(safe-area-inset-bottom) + 14px);display:flex;gap:10px;
+  background:linear-gradient(rgba(20,23,43,0),var(--ink) 45%)}
+.bottom .btn{padding:14px;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.35);position:relative}
+.bottom .ghost{background:var(--navy);color:var(--txt);padding:14px 16px}
+.bottom .shopbtn{display:flex;align-items:center;justify-content:center;gap:6px}
+.bottom .shopbtn svg{width:17px;height:17px}
+.cnt{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;border-radius:10px;background:var(--pink);color:#fff;font-size:11px;display:grid;place-items:center;padding:0 5px;border:2px solid var(--ink)}
+.toast{position:fixed;z-index:1400;left:50%;top:calc(env(safe-area-inset-top) + 100px);transform:translateX(-50%);background:var(--pink);color:#fff;font-weight:800;font-size:14px;padding:10px 16px;display:none;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+
+/* ---------- 시트 ---------- */
+.dim{position:fixed;inset:0;z-index:1200;background:rgba(0,0,0,.45);display:none}
+.sheet{position:fixed;z-index:1300;left:0;right:0;bottom:0;max-height:84vh;overflow:auto;background:var(--navy);border-top:2px solid var(--pink);
+  padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);transform:translateY(105%);transition:transform .25s}
+.sheet.open{transform:none}
+.sheet h3{margin:0 0 14px;font-size:18px;display:flex;align-items:center;gap:8px}
+.sheet h3 > svg{width:20px;height:20px;color:var(--pink)}
+.sheet h3 .bal{margin-left:auto;font-size:15px;color:var(--sky);display:flex;align-items:center;gap:4px}
+.sheet h3 .bal svg{width:14px;height:14px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;color:var(--sub);margin-bottom:5px;font-weight:700}
+.field input,.field textarea{width:100%;background:var(--navy2);border:1px solid var(--line);color:#fff;font:inherit;font-size:15px;padding:10px;outline:none}
+.field input:focus,.field textarea:focus{border-color:var(--pink)}
+.field textarea{height:64px;resize:none}
+.icons{display:flex;gap:8px;flex-wrap:wrap}
+.icons button{width:44px;height:44px;border-radius:50%;border:2px solid transparent;background:#fff;color:var(--navy);display:grid;place-items:center;cursor:pointer}
+.icons button svg{width:21px;height:21px}
+.icons button.on{border-color:var(--pink);box-shadow:0 0 0 3px rgba(255,79,139,.35)}
+.reward{display:flex;gap:6px}
+.reward button{flex:1;padding:9px 0;border:1px solid var(--line);background:var(--navy2);color:var(--sub);font:inherit;font-weight:800;cursor:pointer}
+.reward button.on{background:var(--pink);color:#fff;border-color:var(--pink)}
+.row{display:flex;gap:8px;margin-top:6px}
+.list h4{margin:16px 0 6px;font-size:12px;color:var(--sub)}
+.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.item.static{cursor:default}
+.item .ic{width:38px;height:38px;border-radius:50%;background:#fff;color:var(--navy);display:grid;place-items:center;flex:none}
+.item .ic svg{width:18px;height:18px}
+.item .grow{flex:1;min-width:0}
+.item .t{font-weight:700;font-size:14.5px}
+.item .s{font-size:12px;color:var(--sub);margin-top:2px}
+.item .r{margin-left:auto;font-size:12px;font-weight:800;color:var(--pink2);white-space:nowrap}
+.item.done{opacity:.5}
+.item.locked .ic{background:#6c6f8f;color:#d8d9e8}
+.item.locked .t{color:var(--sub)}
+.lock{font-size:12px;color:var(--sub);font-weight:700;white-space:nowrap;display:flex;align-items:center;gap:4px}
+.lock svg{width:13px;height:13px}
+.state{font-size:12px;font-weight:800;white-space:nowrap;color:var(--sky)}
+.state.used{color:var(--sub)}
+.empty{color:var(--sub);font-size:13px;padding:8px 0}
+.reset{margin-top:18px;background:none;border:0;color:var(--sub);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer}
+
+/* ---------- 로그인 ---------- */
+.login{position:fixed;inset:0;z-index:2000;background:rgba(20,23,43,.92);display:none;place-items:center;padding:24px}
+.login.show{display:grid}
+.lcard{width:100%;max-width:340px;background:var(--navy);border:1.5px solid #c9a3c4;box-shadow:0 0 0 3px rgba(27,30,58,.55);padding:24px 20px}
+.lcard .logo{font-size:26px;margin-bottom:18px}
+.lcard .logo .badge{width:36px;height:36px;font-size:20px}
+.lcard .field input{font-size:16px}
+.lerr{margin-top:10px;font-size:13px;color:var(--pink2);min-height:18px}
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div class="top">
+  <div class="logo"><div class="badge">J</div>Jiun</div>
+  <div class="hearts" id="hearts"></div>
+</div>
+<div class="who" id="who"></div>
+<div class="toast" id="toast"></div>
+<div class="bottom" id="bottom"></div>
+
+<div class="dim" id="dim" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet"></div>
+
+<div class="login" id="login">
+  <form class="lcard" onsubmit="doLogin(event)">
+    <div class="logo"><div class="badge">J</div>Jiun</div>
+    <div class="field"><label>아이디</label><input id="lE" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" required></div>
+    <div class="field"><label>비밀번호</label><input id="lP" type="password" autocomplete="current-password" required></div>
+    <button class="btn" style="width:100%;padding:13px" id="lBtn">들어가기</button>
+    <div class="lerr" id="lErr"></div>
+  </form>
+</div>
+
+<script>
+/* ===== 서버 설정 (비워 두면 이 기기에만 저장되는 시안 모드) ===== */
+const SUPABASE_URL = 'https://yqrcpryflizklnndjuxg.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_BHcWRZ5IuK-i3FYux-KRdA_Bi3Q4Y_N';   // Supabase 의 publishable(anon) 키: 공개돼도 되는 키
+const LIVE = !!(SUPABASE_URL && SUPABASE_KEY);
+
+/* ===== 시안 모드 이름·집 위치 (서버 모드에선 서버의 members 표를 씀) ===== */
+let PEOPLE = {
+  me: { name:'Jiun', badge:'J', home:{lat:37.5663, lng:126.9019}, homeLabel:'우리집 · 마포' },
+  bf: { name:'준영', badge:'J', home:{lat:37.4786, lng:127.1446}, homeLabel:'준영이네 · 위례' }
+};
+const KEY = 'jiun-demo-v2';
+
+/* ===== 아이콘 ===== */
+const ICONS = {
+  home:  {d:'M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z'},
+  shirt: {d:'M8 3 3 6l2 4 2-1v11h10V9l2 1 2-4-5-3c0 2-1.8 3-4 3S8 5 8 3z', fill:1},
+  coffee:{d:'M4 8h12v5a6 6 0 0 1-12 0zM16 10h2a2.5 2.5 0 0 1 0 5h-2M8 2v3M12 2v3'},
+  food:  {d:'M3 11h18a9 9 0 0 1-18 0zM8 3v5M12 3v5M16 3v5'},
+  bag:   {d:'M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2'},
+  gift:  {d:'M3 9h18v4H3zM5 13h14v8H5zM12 9v12M12 9C9 9 7 4 9.5 4S12 9 12 9zm0 0c3 0 5-5 2.5-5S12 9 12 9z'},
+  heart: {d:'M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z', fill:1},
+  star:  {d:'M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.2L12 17.4 6.5 20.3l1-6.2L3 9.7l6.2-.9z', fill:1},
+  movie: {d:'M3 6h18v13H3zM3 10h18M7 6l2 4M12 6l2 4M17 6l2 4'},
+  hand:  {d:'M7 11V5a1.5 1.5 0 0 1 3 0v5M10 10V4a1.5 1.5 0 0 1 3 0v6M13 10V5a1.5 1.5 0 0 1 3 0v6M16 11V8a1.5 1.5 0 0 1 3 0v6a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-3l-2.5-4a1.5 1.5 0 0 1 2.5-1.6L7 14'},
+  check: {d:'M5 12l5 5L20 7'},
+  lock:  {d:'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4'},
+  pin:   {d:'M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z'},
+  shop:  {d:'M4 9l1.5-5h13L20 9M4 9h16v2a3 3 0 0 1-5.3 2 3 3 0 0 1-5.4 0A3 3 0 0 1 4 11zM5 13v8h14v-8'}
+};
+const PICK = ['home','shirt','coffee','food','bag','gift','heart','star'];
+const PICK_SHOP = ['gift','food','coffee','movie','hand','heart','star','bag'];
+function svg(n){const i=ICONS[n]||ICONS.star;
+  return `<svg viewBox="0 0 24 24" ${i.fill?'fill="currentColor"':'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"'}><path d="${i.d}"/></svg>`}
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function subj(n){const c=n.charCodeAt(n.length-1);
+  if(c>=0xAC00&&c<=0xD7A3) return n+((c-0xAC00)%28?'이가':'가');
+  return n+(/[aeiou]$/i.test(n)?'가':'이가')}
+const other = p => p==='me'?'bf':'me';
+const md = t => {const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()}`};
+
+/* ===== 데이터 ===== */
+function seed(){
+  const h=3600e3, now=Date.now();
+  return { viewer:'me',
+    quests:[
+      {id:'q1',from:'me',title:'가구 조립하기',desc:'이 아파트는 가구가 제공되지 않아요.',icon:'home',reward:1,place:'위례 준영이네',lat:37.4801,lng:127.1471,created:now-5*h,done:false,seen:{me:true,bf:true}},
+      {id:'q2',from:'me',title:'망원시장 떡볶이 사 오기',desc:'제발요오오오!',icon:'food',reward:1,place:'망원시장',lat:37.5560,lng:126.9055,created:now-h,done:false,seen:{me:true,bf:false}},
+      {id:'q3',from:'me',title:'그녀의 드라이클리닝 픽업하기',desc:'세탁소 사장님께 이름 말하면 돼요.',icon:'shirt',reward:1,place:'합정역 근처 세탁소',lat:37.5497,lng:126.9138,created:now-2*h,done:false,seen:{me:true,bf:false}},
+      {id:'q4',from:'me',title:'편의점 아이스크림 사 오기',desc:'',icon:'bag',reward:1,place:'위례 편의점',lat:37.4768,lng:127.1418,created:now-30*h,done:true,seen:{me:true,bf:true}}
+    ],
+    items:[
+      {id:'s1',title:'데이트 메뉴 고르기권',descr:'다음 데이트 메뉴는 준영 마음대로',icon:'food',price:3},
+      {id:'s2',title:'영화 고르기권',descr:'',icon:'movie',price:4},
+      {id:'s3',title:'안마 10분',descr:'',icon:'hand',price:5},
+      {id:'s4',title:'소원 하나 들어주기',descr:'뭐든지 (상식선에서)',icon:'star',price:10}
+    ],
+    purchases:[]
+  };
+}
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||seed()}catch(e){return seed()}}
+function save(){ if(!LIVE) localStorage.setItem(KEY,JSON.stringify(S)) }
+let S = LIVE ? {viewer:null,quests:[],items:[],purchases:[]} : load();
+
+/* 준영 하트 = 완료한 퀘스트 보상 합 - 산 것 합 */
+const earned = () => S.quests.filter(q=>q.done).reduce((a,q)=>a+q.reward,0);
+const spent  = () => S.purchases.reduce((a,p)=>a+p.price,0);
+const balance = () => earned()-spent();
+
+/* ===== 거리 ===== */
+function dist(a,b){const R=6371,t=x=>x*Math.PI/180,dLa=t(b.lat-a.lat),dLo=t(b.lng-a.lng);
+  const x=Math.sin(dLa/2)**2+Math.cos(t(a.lat))*Math.cos(t(b.lat))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+const fmt = km => km<1 ? Math.round(km*1000)+'m' : km.toFixed(km<10?2:1)+'km';
+
+/* ===== 지도 (사진 색감: 연보라 땅 · 흰 길 · 파란 물 · 초록 공원) ===== */
+const C = { land:'#d6d5e6', park:'#a3d69c', water:'#2f9ee8', road:'#ffffff' };
+const ROADW = (a,b,c) => ['interpolate',['exponential',1.5],['zoom'],10,a,14,b,18,c];
+const isLine = ['match',['geometry-type'],['LineString','MultiLineString'],true,false];
+const STYLE = {
+  version:8,
+  glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+  sources:{ omt:{type:'vector',url:'https://tiles.openfreemap.org/planet',
+    attribution:'© OpenStreetMap · OpenFreeMap'} },
+  layers:[
+    {id:'bg',type:'background',paint:{'background-color':C.land}},
+    {id:'wood',type:'fill',source:'omt','source-layer':'landcover',filter:['match',['get','class'],['wood','forest','grass'],true,false],paint:{'fill-color':C.park}},
+    {id:'park',type:'fill',source:'omt','source-layer':'park',paint:{'fill-color':C.park}},
+    {id:'water',type:'fill',source:'omt','source-layer':'water',filter:['!=',['get','brunnel'],'tunnel'],paint:{'fill-color':C.water}},
+    {id:'waterway',type:'line',source:'omt','source-layer':'waterway',filter:['all',['==',['get','class'],'river'],['!=',['get','brunnel'],'tunnel']],
+      paint:{'line-color':C.water,'line-width':ROADW(1,3,8)}},
+    {id:'road-minor',type:'line',source:'omt','source-layer':'transportation',minzoom:12,
+      filter:['all',isLine,['!=',['get','brunnel'],'tunnel'],['==',['get','class'],'minor']],
+      layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':C.road,'line-width':ROADW(.5,2,10)}},
+    {id:'road-major',type:'line',source:'omt','source-layer':'transportation',
+      filter:['all',isLine,['!=',['get','brunnel'],'tunnel'],['!=',['get','ramp'],1],['match',['get','class'],['motorway','trunk','primary','secondary','tertiary'],true,false]],
+      layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':C.road,'line-width':ROADW(1,3.2,16)}}
+  ]
+};
+const startHome = LIVE ? {lat:37.53,lng:127.0} : PEOPLE[S.viewer].home;
+const map = new maplibregl.Map({
+  container:'map', style:STYLE, center:[startHome.lng,startHome.lat], zoom:LIVE?11:13.4,
+  dragRotate:false, pitchWithRotate:false, touchPitch:false, attributionControl:{compact:true}
+});
+map.touchZoomRotate.disableRotation();
+let markerList = [], pop = null, popId = null;
+const markers = {};
+const ll = o => [o.lng,o.lat];
+function closePop(){ if(pop){pop.remove();pop=null;popId=null} }
+
+function addMarker(html, pos, onClick){
+  const el=document.createElement('div'); el.innerHTML=html;
+  if(onClick) el.addEventListener('click',e=>{e.stopPropagation();onClick()});
+  const m=new maplibregl.Marker({element:el,anchor:'center'}).setLngLat(ll(pos)).addTo(map);
+  markerList.push(m); return el;
+}
+const isNew = q => !q.done && S.viewer==='bf' && !q.seen.bf;
+function homeHtml(p){
+  return `<div class="pin home ${p}"><div class="ring"></div><div class="core">${svg('home')}</div><div class="dist">${esc(PEOPLE[p].homeLabel)}</div></div>`;
+}
+function questHtml(q){
+  return `<div class="pin ${q.done?'done':''} ${isNew(q)?'new':''}"><div class="ring"></div>
+    <div class="core">${svg(q.done?'check':q.icon)}</div>${q.done?'':`<div class="hb">${svg('heart')}</div>`}<div class="dist">${fmt(dist(PEOPLE[S.viewer].home,q))}</div></div>`;
+}
+function cardHtml(q){
+  const v=S.viewer, from=PEOPLE.me;
+  let action;
+  if(q.done) action=`<div class="stamp">${v==='me'?esc(PEOPLE.bf.name)+' ':''}퀘스트 완료! ♥ 획득</div>`;
+  else if(v==='me') action=`<div class="sent">${esc(PEOPLE.bf.name)}에게 보낸 퀘스트예요.</div><div class="qbtns"><button class="btn" onclick="editQ('${q.id}')">수정</button><button class="btn ghost" onclick="delQ('${q.id}')">삭제</button></div>`;
+  else action=`<div class="qbtns"><button class="btn sky" onclick="doneQ('${q.id}')">완료하기</button></div>`;
+  return `<div class="qcard">${isNew(q)?'<div class="tag">새로운 퀘스트</div>':''}
+    <div class="qhead"><div class="badge">${esc(from.badge)}</div><div class="qtitle">${esc(q.title)}</div></div>
+    <div class="qdesc"><span class="rw">+${svg('heart')}</span> ${esc(subj(from.name))} 이거 정말 고마워할 거예요.${q.desc?'<br>'+esc(q.desc):''}</div>
+    <div class="qfoot"><span>${svg('pin')}${esc(q.place||'지도 위 장소')}</span><span>${fmt(dist(PEOPLE[v].home,q))}</span></div>
+    ${action}</div>`;
+}
+function openQ(q, pan=true){
+  closePop();
+  pop=new maplibregl.Popup({className:'qpop',closeButton:false,closeOnClick:true,anchor:'bottom',offset:34,maxWidth:'320px'})
+    .setLngLat(ll(q)).setHTML(cardHtml(q)).addTo(map);
+  popId=q.id; pop.on('close',()=>{if(popId===q.id)popId=null});
+  if(pan) map.easeTo({center:ll(q),offset:[0,150],duration:400});
+  if(isNew(q)){ q.seen.bf=true; save(); if(markers[q.id]) markers[q.id].innerHTML=questHtml(q);
+    if(LIVE) sb.from('quests').update({seen_bf:true}).eq('id',q.id).then(()=>{}); }
+}
+function render(){
+  markerList.forEach(m=>m.remove()); markerList=[];
+  addMarker(homeHtml('me'),PEOPLE.me.home); addMarker(homeHtml('bf'),PEOPLE.bf.home);
+  for(const q of S.quests) markers[q.id]=addMarker(questHtml(q),q,()=>openQ(q));
+  const v=S.viewer;
+  document.getElementById('hearts').innerHTML=
+    `<div class="hchip">${svg('heart')}${v==='bf'?'내 하트':esc(PEOPLE.bf.name)} <b>${balance()}</b></div>`;
+  document.getElementById('who').innerHTML = LIVE ? '' : `<span class="lb">시안용 · 보는 사람</span>`+
+    ['me','bf'].map(p=>`<button class="${v===p?'on':''} ${p}" onclick="setViewer('${p}')">${esc(PEOPLE[p].name)}</button>`).join('');
+  const unused=S.purchases.filter(p=>!p.used).length;
+  const newQ=S.quests.filter(isNew).length;
+  document.getElementById('bottom').innerHTML =
+    `<button class="btn ghost" onclick="openList()">목록${newQ?`<span class="cnt">${newQ}</span>`:''}</button>`+
+    `<button class="btn ghost shopbtn" ${v==='bf'?'style="flex:1"':''} onclick="openShop()">${svg('shop')}상점${v==='me'&&unused?`<span class="cnt">${unused}</span>`:''}</button>`+
+    (v==='me'?`<button class="btn" onclick="startPlace()">+ 퀘스트 보내기</button>`:'');
+  if(popId){const q=S.quests.find(x=>x.id===popId); if(q) pop.setHTML(cardHtml(q)); else closePop();}
+  if(sheetKind==='shop') openShop(); else if(sheetKind==='list') openList();
+}
+function setViewer(p){S.viewer=p;save();closePop();closeSheet();render();map.flyTo({center:ll(PEOPLE[p].home),zoom:13.4,duration:800})}
+
+/* ===== 바꾸기 (시안: 이 기기 / 서버: Supabase) ===== */
+let sb=null;
+const chk = r => { if(r.error) throw r.error; return r };
+async function act(demoFn, liveFn){
+  try{ if(LIVE){ await liveFn(); await reload(); } else { demoFn(); save(); render(); } return true }
+  catch(e){ alert('잘 안 됐어요: '+(e.message||e)); return false }
+}
+function toast(t,ms=1800){const el=document.getElementById('toast');el.textContent=t;el.style.display='block';
+  clearTimeout(toast.t); if(ms) toast.t=setTimeout(()=>el.style.display='none',ms)}
+
+async function doneQ(id){
+  const ok=await act(()=>{S.quests.find(x=>x.id===id).done=true},
+    async()=>chk(await sb.from('quests').update({done:true,done_at:new Date().toISOString()}).eq('id',id)));
+  const q=S.quests.find(x=>x.id===id); if(ok&&q){openQ(q,false);toast('♥ 획득!')}
+}
+async function delQ(id){ if(!confirm('이 퀘스트를 지울까요?'))return; closePop();
+  await act(()=>{S.quests=S.quests.filter(x=>x.id!==id)}, async()=>chk(await sb.from('quests').delete().eq('id',id))) }
+
+/* ===== 퀘스트 보내기·수정 (Jiun만) ===== */
+let placing=false, draft=null;
+function startPlace(){ if(S.viewer!=='me')return; draft={icon:'star',title:'',desc:'',place:''};
+  placing=true;closePop();closeSheet();toast('지도에서 퀘스트 위치를 눌러 주세요',0) }
+function editQ(id){ const q=S.quests.find(x=>x.id===id); if(!q||S.viewer!=='me')return;
+  draft={id:q.id,title:q.title,desc:q.desc||'',place:q.place||'',icon:q.icon,lat:q.lat,lng:q.lng};
+  closePop(); openForm() }
+function movePlace(){ keepDraft(); placing=true; closeSheet(); toast('새 위치를 지도에서 눌러 주세요',0) }
+map.on('click',e=>{
+  if(!placing)return; placing=false; document.getElementById('toast').style.display='none';
+  draft.lat=e.lngLat.lat; draft.lng=e.lngLat.lng; draft.moved=true; openForm();
+});
+function pickers(id,list,cur){
+  return `<div class="icons" id="${id}">${list.map(n=>`<button type="button" data-n="${n}" class="${n===cur?'on':''}">${svg(n)}</button>`).join('')}</div>`}
+function bindPick(id,key,num){document.getElementById(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  draft[key]=num?+b.dataset.n:b.dataset.n; document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b))}}
+function keepDraft(){ const g=i=>document.getElementById(i); if(!g('fT'))return;
+  draft.title=g('fT').value; draft.desc=g('fD').value; draft.place=g('fP').value }
+function openForm(){
+  const edit=!!draft.id;
+  sheet(`<h3><div class="badge">${esc(PEOPLE.me.badge)}</div>${edit?'퀘스트 수정':esc(PEOPLE.bf.name)+'에게 보낼 퀘스트'}</h3>
+    <div class="field"><label>퀘스트 이름</label><input id="fT" placeholder="예: 드라이클리닝 픽업하기" maxlength="30" value="${esc(draft.title)}"></div>
+    <div class="field"><label>한마디</label><textarea id="fD" placeholder="예: 제발요오오오!" maxlength="80">${esc(draft.desc)}</textarea></div>
+    <div class="field"><label>장소 이름</label><input id="fP" placeholder="예: 합정역 근처 세탁소" maxlength="30" value="${esc(draft.place)}"></div>
+    ${edit?`<div class="field"><label>위치</label><button type="button" class="btn ghost" style="width:100%" onclick="movePlace()">${draft.moved?'새 위치로 바뀜 · 다시 찍기':'지도에서 위치 다시 찍기'}</button></div>`:''}
+    <div class="field"><label>아이콘</label>${pickers('fI',PICK,draft.icon)}</div>
+    <div class="row"><button class="btn ghost" onclick="closeSheet()">취소</button><button class="btn" id="fGo" onclick="submitQ()">${edit?'저장':'보내기'}</button></div>`,'form');
+  bindPick('fI','icon');
+  if(!edit) setTimeout(()=>document.getElementById('fT')?.focus(),250);
+}
+async function submitQ(){
+  keepDraft(); const t=draft.title.trim(); if(!t){document.getElementById('fT').focus();return}
+  document.getElementById('fGo').disabled=true;
+  const f={title:t,desc:draft.desc.trim(),place:draft.place.trim(),icon:draft.icon,reward:1,lat:draft.lat,lng:draft.lng};
+  const row={title:f.title,descr:f.desc,place:f.place,icon:f.icon,reward:f.reward,lat:f.lat,lng:f.lng};
+  let id=draft.id, ok;
+  if(id){
+    ok=await act(()=>{const q=S.quests.find(x=>x.id===id); Object.assign(q,f); q.seen.bf=false},
+      async()=>chk(await sb.from('quests').update({...row,seen_bf:false}).eq('id',id)));
+  }else{
+    id='q'+Date.now();
+    ok=await act(()=>S.quests.push({id,from:'me',...f,created:Date.now(),done:false,seen:{me:true,bf:false}}), async()=>{
+      id=chk(await sb.from('quests').insert(row).select('id').single()).data.id });
+  }
+  closeSheet(); const nq=S.quests.find(x=>x.id===id); if(ok&&nq) openQ(nq);
+}
+
+/* ===== 해금 상점 ===== */
+function openShop(){
+  const v=S.viewer, bal=balance();
+  const items=[...S.items].sort((a,b)=>a.price-b.price);
+  const itemRow=it=>{
+    const lock = v==='bf' && bal<it.price;
+    const right = v==='bf'
+      ? (lock ? `<div class="lock">${svg('lock')}♥${it.price-bal} 더 필요</div>`
+              : `<button class="btn sky mini" onclick="buy('${it.id}')">♥${it.price} 구매</button>`)
+      : `<div class="r">♥${it.price}</div><button class="btn ghost mini" onclick="delItem('${it.id}')">삭제</button>`;
+    return `<div class="item static ${lock?'locked':''}"><div class="ic">${svg(lock?'lock':it.icon)}</div>
+      <div class="grow"><div class="t">${esc(it.title)}</div>${it.descr?`<div class="s">${esc(it.descr)}</div>`:''}${lock?`<div class="s">♥${it.price}</div>`:''}</div>${right}</div>`;
+  };
+  const ps=[...S.purchases].sort((a,b)=>b.created-a.created);
+  const pRow=p=>`<div class="item static ${p.used?'done':''}"><div class="ic">${svg(p.icon)}</div>
+    <div class="grow"><div class="t">${esc(p.title)}</div><div class="s">${md(p.created)} 구매 · ♥${p.price}</div></div>
+    ${p.used?'<span class="state used">사용 완료</span>':(v==='me'?`<button class="btn mini" onclick="useP('${p.id}')">사용 완료</button>`:'<span class="state">사용 전</span>')}</div>`;
+  sheet(`<h3>${svg('shop')}해금 상점<span class="bal">${svg('heart')}${v==='bf'?'내 하트':esc(PEOPLE.bf.name)} ${bal}</span></h3>
+    ${v==='me'?'<button class="btn" style="width:100%" onclick="openItemForm()">+ 상품 올리기</button>':
+      `<div class="s" style="font-size:13px;color:var(--sub)">퀘스트를 완료하고 모은 하트로 ${esc(subj(PEOPLE.me.name).slice(0,-1))}의 선물을 해금하세요.</div>`}
+    <div class="list"><h4>상품 (${items.length})</h4>${items.length?items.map(itemRow).join(''):'<div class="empty">아직 상품이 없어요</div>'}
+    <h4>구매한 것 (${ps.length})</h4>${ps.length?ps.map(pRow).join(''):'<div class="empty">아직 없어요</div>'}</div>`,'shop');
+}
+function openItemForm(){
+  draft={icon:'gift',price:3};
+  sheet(`<h3>${svg('shop')}상점에 올릴 상품</h3>
+    <div class="field"><label>상품 이름</label><input id="iT" placeholder="예: 영화 고르기권" maxlength="30"></div>
+    <div class="field"><label>설명 (선택)</label><input id="iD" placeholder="예: 다음 데이트 영화는 준영 마음대로" maxlength="50"></div>
+    <div class="field"><label>아이콘</label>${pickers('iI',PICK_SHOP,draft.icon)}</div>
+    <div class="field"><label>가격 (하트 1~99)</label><input id="iP" type="number" min="1" max="99" value="3" inputmode="numeric"></div>
+    <div class="row"><button class="btn ghost" onclick="openShop()">취소</button><button class="btn" id="iGo" onclick="submitItem()">올리기</button></div>`,'form');
+  bindPick('iI','icon');
+  setTimeout(()=>document.getElementById('iT')?.focus(),250);
+}
+async function submitItem(){
+  const t=document.getElementById('iT').value.trim(), price=Math.round(+document.getElementById('iP').value);
+  if(!t){document.getElementById('iT').focus();return}
+  if(!(price>=1&&price<=99)){document.getElementById('iP').focus();return}
+  document.getElementById('iGo').disabled=true;
+  const it={id:'s'+Date.now(),title:t,descr:document.getElementById('iD').value.trim(),icon:draft.icon,price};
+  await act(()=>S.items.push(it), async()=>chk(await sb.from('shop_items').insert({title:it.title,descr:it.descr,icon:it.icon,price})));
+  openShop();
+}
+async function delItem(id){ if(!confirm('이 상품을 내릴까요? (이미 산 것은 그대로 남아요)'))return;
+  await act(()=>{S.items=S.items.filter(x=>x.id!==id)}, async()=>chk(await sb.from('shop_items').delete().eq('id',id))) }
+async function buy(id){
+  const it=S.items.find(x=>x.id===id); if(!it)return;
+  if(balance()<it.price){alert('하트가 부족해요');return}
+  if(!confirm(`'${it.title}'을(를) ♥${it.price}로 살까요?`))return;
+  const ok=await act(()=>S.purchases.push({id:'p'+Date.now(),title:it.title,icon:it.icon,price:it.price,created:Date.now(),used:false}),
+    async()=>chk(await sb.rpc('buy_item',{p_item:id})));
+  if(ok) toast(`해금! ${PEOPLE.me.name}에게 보여 주세요`,2500);
+}
+async function useP(id){
+  await act(()=>{S.purchases.find(x=>x.id===id).used=true},
+    async()=>chk(await sb.from('purchases').update({used:true,used_at:new Date().toISOString()}).eq('id',id)));
+}
+
+/* ===== 목록 ===== */
+function openList(){
+  const v=S.viewer, by=(a,b)=>b.created-a.created;
+  const open=S.quests.filter(q=>!q.done).sort(by), done=S.quests.filter(q=>q.done).sort(by);
+  const row=q=>`<div class="item ${q.done?'done':''}" onclick="goQ('${q.id}')"><div class="ic">${svg(q.done?'check':q.icon)}</div>
+    <div class="grow"><div class="t">${esc(q.title)}</div><div class="s">${esc(q.place||'')} · ${fmt(dist(PEOPLE[v].home,q))}${isNew(q)?' · <b style="color:var(--pink2)">NEW</b>':''}</div></div><div class="r">+♥</div></div>`;
+  const sec=(h,a)=>`<h4>${h} (${a.length})</h4>`+(a.length?a.map(row).join(''):'<div class="empty">없어요</div>');
+  sheet(`<h3>퀘스트 목록</h3><div class="list">${sec(v==='me'?'진행 중':'받은 퀘스트',open)}${sec('완료',done)}</div>
+    ${LIVE?'<button class="reset" onclick="logout()">로그아웃</button>':'<button class="reset" onclick="resetAll()">시안 데이터 처음으로 되돌리기</button>'}`,'list');
+}
+function goQ(id){const q=S.quests.find(x=>x.id===id);closeSheet();map.jumpTo({zoom:Math.max(map.getZoom(),15)});openQ(q)}
+function resetAll(){if(!confirm('시안 데이터를 처음 상태로 되돌릴까요?'))return;S=seed();save();closeSheet();render()}
+
+let sheetKind=null;
+function sheet(html,kind){sheetKind=kind;const s=document.getElementById('sheet');s.innerHTML=html;document.getElementById('dim').style.display='block';requestAnimationFrame(()=>s.classList.add('open'))}
+function closeSheet(){sheetKind=null;document.getElementById('sheet').classList.remove('open');document.getElementById('dim').style.display='none'}
+
+/* ===== 서버 모드: 로그인·불러오기·실시간 ===== */
+async function reload(){
+  const [q,i,p]=await Promise.all([
+    sb.from('quests').select('*').order('created_at'),
+    sb.from('shop_items').select('*'),
+    sb.from('purchases').select('*')]);
+  [q,i,p].forEach(chk);
+  S.quests=q.data.map(r=>({id:r.id,from:'me',title:r.title,desc:r.descr,place:r.place,icon:r.icon,reward:r.reward,
+    lat:r.lat,lng:r.lng,created:Date.parse(r.created_at),done:r.done,seen:{me:true,bf:r.seen_bf}}));
+  S.items=i.data.map(r=>({id:r.id,title:r.title,descr:r.descr,icon:r.icon,price:r.price}));
+  S.purchases=p.data.map(r=>({id:r.id,title:r.title,icon:r.icon,price:r.price,created:Date.parse(r.created_at),used:r.used}));
+  render();
+}
+let reloadT=null;
+function enterLogin(msg){document.getElementById('login').classList.add('show');document.getElementById('lErr').textContent=msg||''}
+async function enter(){
+  const uid=(await sb.auth.getUser()).data.user?.id;
+  const ms=chk(await sb.from('members').select('*')).data;
+  const mine=ms.find(m=>m.user_id===uid);
+  if(!mine || ms.length<2){ await sb.auth.signOut(); return enterLogin(!mine?'등록되지 않은 계정이에요':'두 사람 등록이 아직 안 끝났어요') }
+  PEOPLE={}; for(const m of ms) PEOPLE[m.role]={name:m.name,badge:m.badge||'J',home:{lat:m.home_lat,lng:m.home_lng},homeLabel:m.home_label||m.name};
+  S.viewer=mine.role;
+  document.getElementById('login').classList.remove('show');
+  map.jumpTo({center:ll(PEOPLE[S.viewer].home),zoom:13.4});
+  await reload();
+  sb.channel('jiun').on('postgres_changes',{event:'*',schema:'public'},()=>{clearTimeout(reloadT);reloadT=setTimeout(()=>reload().catch(()=>{}),300)}).subscribe();
+}
+async function doLogin(e){
+  e.preventDefault(); const b=document.getElementById('lBtn'); b.disabled=true; document.getElementById('lErr').textContent='';
+  let id=document.getElementById('lE').value.trim(); if(!id.includes('@')) id+='@gmail.com';
+  const r=await sb.auth.signInWithPassword({email:id,password:document.getElementById('lP').value});
+  b.disabled=false;
+  if(r.error) return enterLogin('아이디나 비밀번호가 맞지 않아요');
+  try{ await enter() }catch(err){ enterLogin('불러오지 못했어요: '+err.message) }
+}
+async function logout(){ await sb.auth.signOut(); location.reload() }
+
+(async function boot(){
+  if(!LIVE){ render(); return }
+  sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const {data:{session}} = await sb.auth.getSession();
+  if(!session) return enterLogin();
+  try{ await enter() }catch(err){ enterLogin('불러오지 못했어요: '+err.message) }
+})();
+</script>
+</body>
+</html>
