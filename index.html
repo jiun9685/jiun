@@ -253,7 +253,8 @@ function svg(n){const i=ICONS[n]||ICONS.star;
 const linkify = t => esc(t).replace(/(https?:\/\/[^\s<]+|www\.[^\s<]+)/g, u => {
   const tail=(u.match(/[).,!?]+$/)||[''])[0]; const core=tail?u.slice(0,-tail.length):u;
   const href=/^https?:/.test(core)?core:'https://'+core;
-  return `<a class="lk" href="${href}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${core}</a>${tail}` });
+  return `<a class="lk" href="${href}" target="_blank" rel="noopener" onclick="event.stopPropagation()">🔗 ${linkName(href)}</a>${tail}` });
+function linkName(h){ try{ const n=new URL(h.replace(/&amp;/g,'&')).hostname.replace(/^(www|app|m)\./,'').split('.')[0]; return n+' 열기' }catch(e){ return '링크 열기' } }   // 긴 주소 대신 짧게
 const locked = q => !q.done && q.unlock && q.unlock > Date.now();
 function left(ms){ ms=Math.max(0,ms); const d=Math.floor(ms/864e5), h=Math.floor(ms%864e5/36e5), m=Math.floor(ms%36e5/6e4), sec=Math.floor(ms%6e4/1e3);
   return d?`${d}일 ${h}시간 ${m}분`:h?`${h}시간 ${m}분`:`${m}분 ${sec}초` }
