@@ -182,7 +182,7 @@ html,body{margin:0;height:100%;background:var(--ink);font-family:Pretendard,-app
 /* ===== 서버 설정 (비워 두면 이 기기에만 저장되는 시안 모드) ===== */
 const SUPABASE_URL = 'https://yqrcpryflizklnndjuxg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_BHcWRZ5IuK-i3FYux-KRdA_Bi3Q4Y_N';   // Supabase 의 publishable(anon) 키: 공개돼도 되는 키
-const LIVE = !!(SUPABASE_URL && SUPABASE_KEY);
+const LIVE = !!(SUPABASE_URL && SUPABASE_KEY) && !/[?&]demo\b/.test(location.search);   // 주소 끝에 ?demo 를 붙이면 진짜 데이터와 상관없는 연습 화면
 
 /* ===== 시안 모드 이름·집 위치 (서버 모드에선 서버의 members 표를 씀) ===== */
 let PEOPLE = {
