@@ -389,10 +389,14 @@ function render(){
   const unused=S.purchases.filter(p=>!p.used).length;
   const newQ=S.quests.filter(isNew).length;
   document.getElementById('bottom').innerHTML =
-    `<button class="btn ghost" onclick="openList()">목록${newQ?`<span class="cnt">${newQ}</span>`:''}</button>`+
-    `<button class="btn ghost" onclick="openRel()">관계도</button>`+
-    `<button class="btn ghost shopbtn" ${v==='bf'?'style="flex:1"':''} onclick="openShop()">${svg('shop')}상점${v==='me'&&unused?`<span class="cnt">${unused}</span>`:''}</button>`+
-    (v==='me'?`<button class="btn" onclick="startPlace()">+ 퀘스트 보내기</button>`:'');
+    (v==='bf'   // 준영 화면: 상점 | 관계도 | 그녀의 부탁
+      ? `<button class="btn ghost shopbtn" onclick="openShop()">${svg('shop')}상점</button>`+
+        `<button class="btn ghost" onclick="openRel()">관계도</button>`+
+        `<button class="btn ghost" style="flex:1" onclick="openList()">그녀의 부탁${newQ?`<span class="cnt">${newQ}</span>`:''}</button>`
+      : `<button class="btn ghost" onclick="openList()">목록${newQ?`<span class="cnt">${newQ}</span>`:''}</button>`+
+        `<button class="btn ghost" onclick="openRel()">관계도</button>`+
+        `<button class="btn ghost shopbtn" onclick="openShop()">${svg('shop')}상점${unused?`<span class="cnt">${unused}</span>`:''}</button>`+
+        `<button class="btn" onclick="startPlace()">+ 퀘스트 보내기</button>`);
   if(popId){const q=S.quests.find(x=>x.id===popId); if(q) pop.setHTML(cardHtml(q)); else closePop();}
   if(sheetKind==='shop') openShop(); else if(sheetKind==='list') openList();
 }
