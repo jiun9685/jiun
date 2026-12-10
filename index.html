@@ -34,6 +34,16 @@ html,body{margin:0;height:100%;background:var(--ink);font-family:Pretendard,-app
 .badge{width:30px;height:30px;border-radius:5px;background:var(--pink);color:#fff;display:grid;place-items:center;font-weight:800;font-size:17px;flex:none}
 .badge.bf{background:var(--sky)}
 .hearts{margin-left:auto;display:flex;gap:6px}
+.bgmbtn{display:none;margin-left:auto;margin-right:8px;width:36px;height:36px;border-radius:50%;border:1.5px solid rgba(255,255,255,.25);background:rgba(18,20,41,.85);color:#fff;font-size:16px;cursor:pointer}
+.bgmbtn.on{display:grid;place-items:center}.bgmbtn.off{display:grid;place-items:center;opacity:.45}
+.bgmbtn.on~.hearts,.bgmbtn.off~.hearts{margin-left:0}
+/* 앱 첫 화면: 포스터 + 탭해서 시작 */
+.intro{position:fixed;inset:0;z-index:5000;background:url(install-poster.jpg) center 22%/100% auto no-repeat,linear-gradient(#5b3a7a,#20163a 70%,#121429);display:none;cursor:pointer;transition:opacity .6s}
+.intro.show{display:block}.intro.bye{opacity:0;pointer-events:none}
+.intro .press{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 9%);z-index:1;text-align:center;color:#fff;font-weight:900;letter-spacing:.22em;font-size:20px;
+  text-shadow:0 0 12px #ff4f8b,0 2px 4px #000;animation:blink 1.4s infinite}
+.intro .press small{display:block;margin-top:8px;letter-spacing:.1em;font-size:13px;font-weight:700;color:#ffd1e2}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
 .hchip{display:flex;align-items:center;gap:5px;background:var(--navy);border:1px solid var(--line);border-radius:20px;padding:6px 12px;font-size:13px;font-weight:700}
 .hchip svg{width:13px;height:13px;color:var(--sky)}
 .hchip b{font-size:15px}
@@ -196,7 +206,7 @@ html,body{margin:0;height:100%;background:var(--ink);font-family:Pretendard,-app
 .rel .pill .dd{color:var(--pink2)}
 .rel .exit{position:absolute;right:16px;bottom:calc(env(safe-area-inset-bottom) + 26px);background:none;border:0;color:#fff;font:inherit;font-weight:800;font-size:15px;display:flex;align-items:center;gap:6px;cursor:pointer}
 .rel .exit b{width:26px;height:26px;border-radius:50%;background:#fff;color:#222;display:grid;place-items:center;font-size:13px}
-@media (max-width:520px){.rel .pill{font-size:14px;gap:8px;padding:9px 12px;bottom:calc(env(safe-area-inset-bottom) + 64px)}.rel .exit{bottom:calc(env(safe-area-inset-bottom) + 18px)}}
+@media (max-width:520px){.rel .pill{font-size:14px;gap:8px;padding:9px 12px;bottom:calc(env(safe-area-inset-bottom) + 22px)}.rel .exit{bottom:calc(env(safe-area-inset-bottom) + 18px)}}
 @media (max-aspect-ratio:4/5){.rel .photo{height:72%}.rel .nm{top:7%}}
 .bottom .btn{white-space:nowrap}
 @media (max-width:400px){.bottom{gap:8px}.bottom .btn{font-size:14px;padding:14px 11px}.bottom .ghost{padding:14px 11px}}
@@ -205,8 +215,10 @@ html,body{margin:0;height:100%;background:var(--ink);font-family:Pretendard,-app
 <body>
 <div id="map"></div>
 
+<div class="intro" id="intro"><div class="press">TAP TO START<small>탭해서 시작</small></div></div>
 <div class="top">
   <div class="logo"><div class="badge">J</div>Jiun</div>
+  <button class="bgmbtn" id="bgmbtn" onclick="BGM.toggle()" aria-label="배경음악">♪</button>
   <div class="hearts" id="hearts" onclick="openRel()" style="cursor:pointer"></div>
 </div>
 <div class="who" id="who"></div>
@@ -461,6 +473,67 @@ let soundOn = localStorage.getItem('jiun-sound')!=='off';
 function play(n){ if(!soundOn)return; const a=SND[n]; try{a.currentTime=0; a.play().catch(()=>{})}catch(e){} }
 document.addEventListener('pointerdown',()=>{ Object.values(SND).forEach(a=>{a.muted=true;
   a.play().then(()=>{a.pause();a.currentTime=0;a.muted=false}).catch(()=>{a.muted=false})}) },{once:true});
+// ---------- 배경음악: 직접 만든 80년대 신스 루프 (음원 파일 없음, 저작권 걱정 없음) ----------
+const BGM=(()=>{
+  let ctx=null, master=null, timer=null, step=0, next=0, noiseBuf=null, playing=false;
+  const BPM=96, S16=60/BPM/4;
+  const CH=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]];   // Am F C G
+  const BASS=[45,41,36,43], ARP=[0,1,2,1, 2,1,0,1, 0,2,1,2, 1,0,2,1];
+  const hz=n=>440*Math.pow(2,(n-69)/12);
+  function init(){
+    ctx=new (window.AudioContext||window.webkitAudioContext)();
+    master=ctx.createGain(); master.gain.value=0.0; master.connect(ctx.destination);
+    noiseBuf=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate); const d=noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+    // 간단한 메아리
+    const dl=ctx.createDelay(); dl.delayTime.value=S16*3; const fb=ctx.createGain(); fb.gain.value=.28; const wet=ctx.createGain(); wet.gain.value=.22;
+    BGM.fx=dl; dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(master);
+  }
+  function osc(type,f,t,dur,vol,cut,out){
+    const o=ctx.createOscillator(), g=ctx.createGain(), lp=ctx.createBiquadFilter();
+    o.type=type; o.frequency.value=f; lp.type='lowpass'; lp.frequency.value=cut;
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+.01); g.gain.exponentialRampToValueAtTime(.0008,t+dur);
+    o.connect(lp); lp.connect(g); g.connect(master); if(out) g.connect(out); o.start(t); o.stop(t+dur+.05); return o;
+  }
+  function noise(t,dur,vol,type,f){
+    const n=ctx.createBufferSource(), g=ctx.createGain(), fl=ctx.createBiquadFilter(); n.buffer=noiseBuf;
+    fl.type=type; fl.frequency.value=f; g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0008,t+dur);
+    n.connect(fl); fl.connect(g); g.connect(master); n.start(t); n.stop(t+dur+.02);
+  }
+  function kick(t){ const o=ctx.createOscillator(), g=ctx.createGain(); o.frequency.setValueAtTime(140,t); o.frequency.exponentialRampToValueAtTime(42,t+.18);
+    g.gain.setValueAtTime(.9,t); g.gain.exponentialRampToValueAtTime(.001,t+.35); o.connect(g); g.connect(master); o.start(t); o.stop(t+.4) }
+  function tick(){
+    while(next<ctx.currentTime+.2){
+      const t=next, bar=Math.floor(step/16)%4, s=step%16, ch=CH[bar];
+      if(s%4===0) kick(t);
+      if(s===4||s===12){ noise(t,.22,.35,'bandpass',1800); osc('triangle',180,t,.1,.25,2000) }
+      if(s%2===1) noise(t,.05,.12,'highpass',7000);
+      if(s%2===0) osc('sawtooth',hz(BASS[bar]+(s%4===2?12:0)),t,S16*1.8,.32,420);
+      osc('square',hz(ch[ARP[s]]+12),t,S16*.9,.07,2400,BGM.fx);
+      if(s===0) ch.forEach(n=>{ [-.07,.07].forEach(dt=>{ const o=osc('sawtooth',hz(n),t,S16*15,.05,900); o.detune.value=dt*100 }) });
+      next+=S16; step++;
+    }
+  }
+  const api={
+    available:false, fx:null,
+    start(){ if(localStorage.getItem('jiun-bgm')==='off'){ api.paint(); return }
+      if(!ctx) init(); ctx.resume(); if(playing) return; playing=true; next=ctx.currentTime+.05;
+      master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(.5,ctx.currentTime,.8);
+      timer=setInterval(tick,50); api.paint() },
+    stop(){ playing=false; clearInterval(timer); if(ctx) master.gain.setTargetAtTime(0,ctx.currentTime,.15); api.paint() },
+    toggle(){ if(playing){ localStorage.setItem('jiun-bgm','off'); api.stop() } else { localStorage.setItem('jiun-bgm','on'); api.start() } },
+    paint(){ const b=document.getElementById('bgmbtn'); if(!b||!api.available) return; b.className='bgmbtn '+(playing?'on':'off') },
+    pause(){ if(ctx&&playing) ctx.suspend() }, resume(){ if(ctx&&playing) ctx.resume() }
+  };
+  return api;
+})();
+document.addEventListener('visibilitychange',()=>document.hidden?BGM.pause():BGM.resume());
+(function intro(){   // 앱에서 열 때(또는 ?intro) 포스터 첫 화면
+  const C=window.Capacitor, app=!!(C&&C.isNativePlatform&&C.isNativePlatform());
+  if(!app && !/[?&]intro\b/.test(location.search)) return;
+  BGM.available=true; BGM.paint();
+  const el=document.getElementById('intro'); el.classList.add('show');
+  el.onclick=()=>{ BGM.start(); el.classList.add('bye'); setTimeout(()=>el.remove(),700) };
+})();
 function toggleSound(){ soundOn=!soundOn; localStorage.setItem('jiun-sound',soundOn?'on':'off'); if(soundOn)play('quest'); openList() }
 function banner(kicker,title,qid){ const b=document.getElementById('banner');
   b.innerHTML=`<div class="badge">${esc(PEOPLE.me.badge)}</div><div><span class="k">${esc(kicker)}</span><div class="bt">${esc(title)}</div></div>`;
