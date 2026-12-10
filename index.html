@@ -51,6 +51,7 @@ html,body{margin:0;height:100%;background:var(--ink);font-family:Pretendard,-app
 .pin .core svg{width:22px;height:22px}
 .pin.home .core{background:#ffe1ec;color:var(--pink)}
 .pin.home.bf .core{background:#dff0ff;color:#2a8ee0}
+.pin .core img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
 .pin .hb{position:absolute;right:-3px;top:-3px;width:19px;height:19px;border-radius:50%;background:var(--pink);display:grid;place-items:center;color:#fff;border:2px solid #fff}
 .pin .hb svg{width:10px;height:10px}
 .pin .dist{position:absolute;top:55px;left:50%;transform:translateX(-50%);white-space:nowrap;font-weight:800;font-size:13px;color:#fff;
@@ -348,12 +349,17 @@ function addMarker(html, pos, onClick){
 const PREVIEW = () => LIVE && S.realRole && S.viewer!==S.realRole;   // Jiun 이 준영 화면을 미리보는 중
 function previewBlock(){ if(!PREVIEW()) return false; toast('미리보기라 눌러도 바뀌지 않아요',2000); return true }
 const isNew = q => !q.done && S.viewer==='bf' && !q.seen.bf;
+const HOME_PHOTO={};   // 집 동그라미 사진 (비공개 보관함 home_me.jpg / home_bf.jpg, 로그인해야 보임)
+async function loadHomePhotos(){
+  for(const p of ['me','bf']){ try{ const {data,error}=await sb.storage.from('jiun-private').download('home_'+p+'.jpg');
+    if(!error&&data) HOME_PHOTO[p]=URL.createObjectURL(data) }catch(e){} }
+  render() }
 function homeLabel(p){   // 준영 화면에선 지언 집을 '우리집' 대신 '지언이네'로
   const l=PEOPLE[p].homeLabel||'';
   if(p==='me' && S.viewer==='bf'){ const area=l.split('·')[1]; return '지언이네'+(area?' ·'+area:'') }
   return l }
 function homeHtml(p){
-  return `<div class="pin home ${p}"><div class="ring"></div><div class="core">${svg('home')}</div><div class="dist">${esc(homeLabel(p))}</div></div>`;
+  return `<div class="pin home ${p}"><div class="ring"></div><div class="core">${HOME_PHOTO[p]?`<img src="${HOME_PHOTO[p]}" alt="">`:svg('home')}</div><div class="dist">${esc(homeLabel(p))}</div></div>`;
 }
 function questHtml(q){
   return `<div class="pin ${q.done?'done':''} ${isNew(q)?'new':''}"><div class="ring"></div>
@@ -646,6 +652,7 @@ async function enter(){
   await reload();
   sb.channel('jiun').on('postgres_changes',{event:'*',schema:'public'},()=>{clearTimeout(reloadT);reloadT=setTimeout(()=>reload().catch(()=>{}),300)}).subscribe();
   setupNativePush();
+  loadHomePhotos();
 }
 /* 준영 안드로이드 앱 안에서만: 닫혀 있어도 오는 알림 등록 */
 async function setupNativePush(){
