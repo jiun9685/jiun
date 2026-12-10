@@ -260,7 +260,8 @@ const STYLE = {
   version:8,
   glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
   sources:{ omt:{type:'vector',url:'https://tiles.openfreemap.org/planet',
-    attribution:'© OpenStreetMap · OpenFreeMap'} },
+    attribution:'© OpenStreetMap · OpenFreeMap'},
+    gu:{type:'geojson',data:{type:'FeatureCollection',features:[{type:"Feature",properties:{n:"종로구"},geometry:{type:"Point",coordinates:[126.9770,37.5940]}},{type:"Feature",properties:{n:"중구"},geometry:{type:"Point",coordinates:[126.9960,37.5600]}},{type:"Feature",properties:{n:"용산구"},geometry:{type:"Point",coordinates:[126.9800,37.5320]}},{type:"Feature",properties:{n:"성동구"},geometry:{type:"Point",coordinates:[127.0410,37.5510]}},{type:"Feature",properties:{n:"광진구"},geometry:{type:"Point",coordinates:[127.0860,37.5460]}},{type:"Feature",properties:{n:"동대문구"},geometry:{type:"Point",coordinates:[127.0550,37.5810]}},{type:"Feature",properties:{n:"중랑구"},geometry:{type:"Point",coordinates:[127.0930,37.5980]}},{type:"Feature",properties:{n:"성북구"},geometry:{type:"Point",coordinates:[127.0230,37.6060]}},{type:"Feature",properties:{n:"강북구"},geometry:{type:"Point",coordinates:[127.0110,37.6430]}},{type:"Feature",properties:{n:"도봉구"},geometry:{type:"Point",coordinates:[127.0320,37.6690]}},{type:"Feature",properties:{n:"노원구"},geometry:{type:"Point",coordinates:[127.0750,37.6520]}},{type:"Feature",properties:{n:"은평구"},geometry:{type:"Point",coordinates:[126.9270,37.6190]}},{type:"Feature",properties:{n:"서대문구"},geometry:{type:"Point",coordinates:[126.9390,37.5780]}},{type:"Feature",properties:{n:"마포구"},geometry:{type:"Point",coordinates:[126.9080,37.5600]}},{type:"Feature",properties:{n:"양천구"},geometry:{type:"Point",coordinates:[126.8550,37.5240]}},{type:"Feature",properties:{n:"강서구"},geometry:{type:"Point",coordinates:[126.8230,37.5610]}},{type:"Feature",properties:{n:"구로구"},geometry:{type:"Point",coordinates:[126.8580,37.4950]}},{type:"Feature",properties:{n:"금천구"},geometry:{type:"Point",coordinates:[126.9000,37.4600]}},{type:"Feature",properties:{n:"영등포구"},geometry:{type:"Point",coordinates:[126.9100,37.5220]}},{type:"Feature",properties:{n:"동작구"},geometry:{type:"Point",coordinates:[126.9510,37.4980]}},{type:"Feature",properties:{n:"관악구"},geometry:{type:"Point",coordinates:[126.9450,37.4670]}},{type:"Feature",properties:{n:"서초구"},geometry:{type:"Point",coordinates:[127.0310,37.4730]}},{type:"Feature",properties:{n:"강남구"},geometry:{type:"Point",coordinates:[127.0630,37.4960]}},{type:"Feature",properties:{n:"송파구"},geometry:{type:"Point",coordinates:[127.1150,37.5050]}},{type:"Feature",properties:{n:"강동구"},geometry:{type:"Point",coordinates:[127.1470,37.5500]}},{type:"Feature",properties:{n:"성남시"},geometry:{type:"Point",coordinates:[127.1270,37.4200]}},{type:"Feature",properties:{n:"하남시"},geometry:{type:"Point",coordinates:[127.2060,37.5400]}},{type:"Feature",properties:{n:"과천시"},geometry:{type:"Point",coordinates:[126.9880,37.4290]}},{type:"Feature",properties:{n:"광명시"},geometry:{type:"Point",coordinates:[126.8650,37.4780]}}]}} },
   layers:[
     {id:'bg',type:'background',paint:{'background-color':C.land}},
     {id:'wood',type:'fill',source:'omt','source-layer':'landcover',filter:['match',['get','class'],['wood','forest','grass'],true,false],paint:{'fill-color':C.park}},
@@ -273,12 +274,20 @@ const STYLE = {
       layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':C.road,'line-width':ROADW(.5,2,10)}},
     {id:'road-major',type:'line',source:'omt','source-layer':'transportation',
       filter:['all',isLine,['!=',['get','brunnel'],'tunnel'],['!=',['get','ramp'],1],['match',['get','class'],['motorway','trunk','primary','secondary','tertiary'],true,false]],
-      layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':C.road,'line-width':ROADW(1,3.2,16)}}
+      layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':C.road,'line-width':ROADW(1,3.2,16)}},
+    {id:'gu-line',type:'line',source:'omt','source-layer':'boundary',filter:['all',['==',['get','admin_level'],6],['!=',['get','maritime'],1]],
+      paint:{'line-color':'#9c98c4','line-width':1.3,'line-dasharray':[3,2]}},
+    {id:'gu-name',type:'symbol',source:'gu',maxzoom:15.5,
+      layout:{'text-field':['get','n'],'text-font':['Noto Sans Regular'],'text-size':['interpolate',['linear'],['zoom'],10,11,14,15],'text-allow-overlap':false},
+      paint:{'text-color':'#5d5a86','text-halo-color':'rgba(255,255,255,.85)','text-halo-width':1.6}}
   ]
 };
-const startHome = LIVE ? {lat:37.53,lng:127.0} : PEOPLE[S.viewer].home;
+const bothBounds = () => [[Math.min(PEOPLE.me.home.lng,PEOPLE.bf.home.lng),Math.min(PEOPLE.me.home.lat,PEOPLE.bf.home.lat)],
+                          [Math.max(PEOPLE.me.home.lng,PEOPLE.bf.home.lng),Math.max(PEOPLE.me.home.lat,PEOPLE.bf.home.lat)]];
+const FIT_PAD = {top:140,bottom:120,left:75,right:75};
+function fitBoth(ms=0){ map.fitBounds(bothBounds(),{padding:FIT_PAD,duration:ms,maxZoom:14}) }   // 두 집이 한 화면에
 const map = new maplibregl.Map({
-  container:'map', style:STYLE, center:[startHome.lng,startHome.lat], zoom:LIVE?11:13.4,
+  container:'map', style:STYLE, bounds:bothBounds(), fitBoundsOptions:{padding:FIT_PAD,maxZoom:14},
   dragRotate:false, pitchWithRotate:false, touchPitch:false, attributionControl:{compact:true}
 });
 map.touchZoomRotate.disableRotation();
@@ -342,7 +351,7 @@ function render(){
   if(popId){const q=S.quests.find(x=>x.id===popId); if(q) pop.setHTML(cardHtml(q)); else closePop();}
   if(sheetKind==='shop') openShop(); else if(sheetKind==='list') openList();
 }
-function setViewer(p){S.viewer=p;save();closePop();closeSheet();render();if(PREVIEW())toast(PEOPLE.bf.name+' 화면 미리보기예요 · 눌러도 진짜로 바뀌지 않아요',3000);map.flyTo({center:ll(PEOPLE[p].home),zoom:13.4,duration:800})}
+function setViewer(p){S.viewer=p;save();closePop();closeSheet();render();if(PREVIEW())toast(PEOPLE.bf.name+' 화면 미리보기예요 · 눌러도 진짜로 바뀌지 않아요',3000);fitBoth(800)}
 
 /* ===== 알림음·배너 (앱이 열려 있을 때) ===== */
 const SND={quest:new Audio('quest.wav'),heart:new Audio('heart.wav')};
@@ -447,7 +456,7 @@ function openShop(){
     const right = v==='bf'
       ? (lock ? `<div class="lock">${svg('lock')}♥${it.price-bal} 더 필요</div>`
               : `<button class="btn sky mini" onclick="buy('${it.id}')">♥${it.price} 구매</button>`)
-      : `<div class="r">♥${it.price}</div><button class="btn ghost mini" onclick="delItem('${it.id}')">삭제</button>`;
+      : `<div class="r">♥${it.price}</div><button class="btn ghost mini" onclick="openItemForm('${it.id}')">수정</button><button class="btn ghost mini" onclick="delItem('${it.id}')">삭제</button>`;
     return `<div class="item static ${lock?'locked':''}"><div class="ic">${svg(lock?'lock':it.icon)}</div>
       <div class="grow"><div class="t">${esc(it.title)}</div>${it.descr?`<div class="s">${esc(it.descr)}</div>`:''}${lock?`<div class="s">♥${it.price}</div>`:''}</div>${right}</div>`;
   };
@@ -461,14 +470,16 @@ function openShop(){
     <div class="list"><h4>상품 (${items.length})</h4>${items.length?items.map(itemRow).join(''):'<div class="empty">아직 상품이 없어요</div>'}
     <h4>구매한 것 (${ps.length})</h4>${ps.length?ps.map(pRow).join(''):'<div class="empty">아직 없어요</div>'}</div>`,'shop');
 }
-function openItemForm(){
-  draft={icon:'gift',price:3};
-  sheet(`<h3>${svg('shop')}상점에 올릴 상품</h3>
-    <div class="field"><label>상품 이름</label><input id="iT" placeholder="예: 영화 고르기권" maxlength="30"></div>
-    <div class="field"><label>설명 (선택)</label><input id="iD" placeholder="예: 다음 데이트 영화는 준영 마음대로" maxlength="50"></div>
+function openItemForm(id){
+  const e=id?S.items.find(x=>x.id===id):null; if(id&&!e)return;
+  draft=e?{icon:e.icon,price:e.price,editId:e.id}:{icon:'gift',price:3};
+  sheet(`<h3>${svg('shop')}${e?'상품 수정':'상점에 올릴 상품'}</h3>
+    <div class="field"><label>상품 이름</label><input id="iT" placeholder="예: 영화 고르기권" maxlength="30" value="${e?esc(e.title):''}"></div>
+    <div class="field"><label>설명 (선택)</label><input id="iD" placeholder="예: 다음 데이트 영화는 준영 마음대로" maxlength="50" value="${e?esc(e.descr||''):''}"></div>
     <div class="field"><label>아이콘</label>${pickers('iI',PICK_SHOP,draft.icon)}</div>
-    <div class="field"><label>가격 (하트 1~99)</label><input id="iP" type="number" min="1" max="99" value="3" inputmode="numeric"></div>
-    <div class="row"><button class="btn ghost" onclick="openShop()">취소</button><button class="btn" id="iGo" onclick="submitItem()">올리기</button></div>`,'form');
+    <div class="field"><label>가격 (하트 1~99)</label><input id="iP" type="number" min="1" max="99" value="${draft.price}" inputmode="numeric"></div>
+    ${e?'<div class="s" style="font-size:12px;color:var(--sub);margin:-4px 0 10px">이미 산 것은 산 때 이름·가격 그대로 남아요.</div>':''}
+    <div class="row"><button class="btn ghost" onclick="openShop()">취소</button><button class="btn" id="iGo" onclick="submitItem()">${e?'저장':'올리기'}</button></div>`,'form');
   bindPick('iI','icon');
   setTimeout(()=>document.getElementById('iT')?.focus(),250);
 }
@@ -478,7 +489,10 @@ async function submitItem(){
   if(!(price>=1&&price<=99)){document.getElementById('iP').focus();return}
   document.getElementById('iGo').disabled=true;
   const it={id:'s'+Date.now(),title:t,descr:document.getElementById('iD').value.trim(),icon:draft.icon,price};
-  await act(()=>S.items.push(it), async()=>chk(await sb.from('shop_items').insert({title:it.title,descr:it.descr,icon:it.icon,price})));
+  const row={title:it.title,descr:it.descr,icon:it.icon,price};
+  if(draft.editId){ const id=draft.editId;
+    await act(()=>Object.assign(S.items.find(x=>x.id===id)||{},row), async()=>chk(await sb.from('shop_items').update(row).eq('id',id)));
+  } else await act(()=>S.items.push(it), async()=>chk(await sb.from('shop_items').insert(row)));
   openShop();
 }
 async function delItem(id){ if(!confirm('이 상품을 내릴까요? (이미 산 것은 그대로 남아요)'))return;
@@ -537,7 +551,7 @@ async function enter(){
   PEOPLE={}; for(const m of ms) PEOPLE[m.role]={name:m.name,badge:m.badge||'J',home:{lat:m.home_lat,lng:m.home_lng},homeLabel:m.home_label||m.name};
   S.viewer=mine.role; S.realRole=mine.role;
   document.getElementById('login').classList.remove('show');
-  map.jumpTo({center:ll(PEOPLE[S.viewer].home),zoom:13.4});
+  fitBoth();
   await reload();
   sb.channel('jiun').on('postgres_changes',{event:'*',schema:'public'},()=>{clearTimeout(reloadT);reloadT=setTimeout(()=>reload().catch(()=>{}),300)}).subscribe();
   setupNativePush();
