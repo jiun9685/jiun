@@ -241,12 +241,13 @@ const ICONS = {
   star:  {d:'M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.2L12 17.4 6.5 20.3l1-6.2L3 9.7l6.2-.9z', fill:1},
   movie: {d:'M3 6h18v13H3zM3 10h18M7 6l2 4M12 6l2 4M17 6l2 4'},
   hand:  {d:'M7 11V5a1.5 1.5 0 0 1 3 0v5M10 10V4a1.5 1.5 0 0 1 3 0v6M13 10V5a1.5 1.5 0 0 1 3 0v6M16 11V8a1.5 1.5 0 0 1 3 0v6a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-3l-2.5-4a1.5 1.5 0 0 1 2.5-1.6L7 14'},
+  ring:  {d:'M6 15a6 6 0 1 0 12 0a6 6 0 1 0-12 0M9 5l1.5-2h3L15 5l-3 4zM9 5h6'},   // 결혼반지
   check: {d:'M5 12l5 5L20 7'},
   lock:  {d:'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4'},
   pin:   {d:'M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z'},
   shop:  {d:'M4 9l1.5-5h13L20 9M4 9h16v2a3 3 0 0 1-5.3 2 3 3 0 0 1-5.4 0A3 3 0 0 1 4 11zM5 13v8h14v-8'}
 };
-const PICK = ['home','shirt','coffee','food','bag','gift','heart','star'];
+const PICK = ['home','shirt','coffee','food','bag','gift','heart','star','ring'];
 const PICK_SHOP = ['gift','food','coffee','movie','hand','heart','star','bag'];
 function svg(n){const i=ICONS[n]||ICONS.star;
   return `<svg viewBox="0 0 24 24" ${i.fill?'fill="currentColor"':'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"'}><path d="${i.d}"/></svg>`}
