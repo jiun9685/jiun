@@ -536,6 +536,23 @@ async function enter(){
   map.jumpTo({center:ll(PEOPLE[S.viewer].home),zoom:13.4});
   await reload();
   sb.channel('jiun').on('postgres_changes',{event:'*',schema:'public'},()=>{clearTimeout(reloadT);reloadT=setTimeout(()=>reload().catch(()=>{}),300)}).subscribe();
+  setupNativePush();
+}
+/* 준영 안드로이드 앱 안에서만: 닫혀 있어도 오는 알림 등록 */
+async function setupNativePush(){
+  const C=window.Capacitor; if(!C||!C.isNativePlatform||!C.isNativePlatform()) return;
+  const P=(C.registerPlugin?C.registerPlugin('PushNotifications'):null)||(C.Plugins&&C.Plugins.PushNotifications); if(!P) return;
+  try{
+    await P.createChannel({id:'quest',name:'새 퀘스트',description:'Jiun이 보낸 퀘스트 알림',importance:5,visibility:1,sound:'quest.wav',vibration:true,lights:true,lightColor:'#FF4F8B'});
+    let perm=await P.checkPermissions(); if(perm.receive!=='granted') perm=await P.requestPermissions();
+    if(perm.receive!=='granted') return;
+    await P.addListener('registration', async t=>{
+      const uid=(await sb.auth.getUser()).data.user?.id; if(!uid) return;
+      await sb.from('push_tokens').upsert({token:t.value,user_id:uid,role:S.viewer,updated_at:new Date().toISOString()});
+    });
+    await P.addListener('pushNotificationActionPerformed', ()=>reload().catch(()=>{}));
+    await P.register();
+  }catch(err){ console.log('push setup', err) }
 }
 async function doLogin(e){
   e.preventDefault(); const b=document.getElementById('lBtn'); b.disabled=true; document.getElementById('lErr').textContent='';
