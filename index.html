@@ -78,6 +78,18 @@ html,body{margin:0;height:100%;background:var(--ink);font-family:Pretendard,-app
 .qtitle{font-size:19px;font-weight:800;line-height:1.25;color:#fff}
 .qdesc{margin-top:9px;font-size:13.5px;line-height:1.55;color:var(--txt)}
 .qdesc .rw{color:var(--pink2);font-weight:800}
+.qdesc .again{display:inline-block;margin-top:6px;font-size:12px;color:var(--sub);text-decoration:underline;cursor:pointer}
+/* 처음 볼 때 뜨는 문자 팝업 */
+.msg{position:fixed;inset:0;z-index:60;background:rgba(10,12,30,.55);display:none;align-items:center;justify-content:center;padding:24px}
+.msg.show{display:flex;animation:msgin .25s ease}
+@keyframes msgin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.msg .box{width:min(320px,100%)}
+.msg .mfrom{display:flex;align-items:center;gap:8px;margin:0 0 8px 4px;color:#fff;font-weight:800;font-size:14px;text-shadow:0 1px 3px #000}
+.msg .mav{width:30px;height:30px;border-radius:50%;background:var(--pink);display:grid;place-items:center;font-size:13px;overflow:hidden;border:2px solid #fff}
+.msg .mav img{width:100%;height:100%;object-fit:cover}
+.msg .bub{background:#fff;color:#1b1e3a;border-radius:4px 18px 18px 18px;padding:13px 15px;font-size:15px;line-height:1.6;box-shadow:0 8px 24px rgba(0,0,0,.4);word-break:keep-all}
+.msg .bub .lk{color:#2a6fd6}
+.msg .ok{display:block;margin:14px auto 0;padding:11px 34px;border-radius:999px;border:0;background:var(--pink);color:#fff;font-weight:800;font-size:15px;cursor:pointer}
 .qdesc .rw svg{width:12px;height:12px;vertical-align:-1px;color:var(--pink)}
 .qfoot{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--sub)}
 .qfoot svg{width:13px;height:13px;vertical-align:-2px;margin-right:3px}
@@ -202,6 +214,7 @@ html,body{margin:0;height:100%;background:var(--ink);font-family:Pretendard,-app
 <div class="bottom" id="bottom"></div>
 <div class="banner" id="banner"></div>
 <div class="rel" id="rel"></div>
+<div class="msg" id="msg"></div>
 
 <div class="dim" id="dim" onclick="closeSheet()"></div>
 <div class="sheet" id="sheet"></div>
@@ -361,6 +374,8 @@ const HOME_PHOTO={};   // 집 동그라미 사진 (비공개 보관함 home_me.j
 async function loadHomePhotos(){
   for(const p of ['me','bf']){ try{ const {data,error}=await sb.storage.from('jiun-private').download('home_'+p+'.jpg');
     if(!error&&data) HOME_PHOTO[p]=URL.createObjectURL(data) }catch(e){} }
+  try{ const {data,error}=await sb.storage.from('jiun-private').download('avatar_me.jpg');   // 문자 팝업 프로필 사진
+    if(!error&&data) HOME_PHOTO.avatar=URL.createObjectURL(data) }catch(e){}
   render() }
 function homeLabel(p){   // 준영 화면에선 지언 집을 '우리집' 대신 '지언이네'로
   const l=PEOPLE[p].homeLabel||'';
@@ -383,11 +398,29 @@ function cardHtml(q){
   else action=`<div class="qbtns"><button class="btn sky" onclick="doneQ('${q.id}')">완료하기</button></div>`;
   return `<div class="qcard">${isNew(q)?'<div class="tag">새로운 퀘스트</div>':''}
     <div class="qhead"><div class="badge">${esc(from.badge)}</div><div class="qtitle">${esc(q.title)}</div></div>
-    <div class="qdesc"><span class="rw">+${svg('heart')}</span> ${esc(subj(from.name))} 이거 정말 고마워할 거예요.${q.desc?'<br>'+linkify(q.desc):''}</div>
+    <div class="qdesc"><span class="rw">+${svg('heart')}</span> ${esc(subj(from.name))} 이거 정말 고마워할 거예요.${shortDesc(q)}</div>
     <div class="qfoot"><span>${svg('pin')}${esc(q.place||'지도 위 장소')}</span><span>${fmt(dist(PEOPLE[v].home,q))}</span></div>
     ${action}</div>`;
 }
+// 카드엔 첫 줄 한 문장 + 링크만, 전체 문구는 문자 팝업에서
+function shortDesc(q){
+  if(!q.desc) return '';
+  const urls=q.desc.match(/(https?:\/\/[^\s]+|www\.[^\s]+)/g)||[];
+  const line=(q.desc.split('\n').map(x=>x.replace(/(https?:\/\/[^\s]+|www\.[^\s]+)/g,'').trim()).find(x=>x)||'');
+  return (line?'<br>'+esc(line):'')+(urls.length?'<br>'+urls.map(u=>linkify(u)).join(' '):'')
+    +`<br><span class="again" onclick="event.stopPropagation();showMsg('${q.id}')">문자 다시 보기</span>`;
+}
+function showMsg(id, after){
+  const q=S.quests.find(x=>x.id===id); if(!q) return;
+  const m=document.getElementById('msg'), me=PEOPLE.me, name=me.name==='Jiun'?'지언':me.name;
+  m.innerHTML=`<div class="box" onclick="event.stopPropagation()"><div class="mfrom"><div class="mav">${(HOME_PHOTO.avatar||HOME_PHOTO.me)?`<img src="${HOME_PHOTO.avatar||HOME_PHOTO.me}" alt="">`:esc(me.badge)}</div>${esc(name)}</div>
+    <div class="bub"><b>${esc(q.title)}</b><br>${q.desc?linkify(q.desc).replace(/\n/g,'<br>'):''}</div>
+    <button class="ok" id="msgOk">확인</button></div>`;
+  const close=()=>{m.classList.remove('show'); m.onclick=null; if(after) after()};
+  m.onclick=close; document.getElementById('msgOk').onclick=close; m.classList.add('show');
+}
 function openQ(q, pan=true){
+  if(isNew(q) && !openQ.msgDone){ showMsg(q.id,()=>{openQ.msgDone=true; try{openQ(q,pan)}finally{openQ.msgDone=false}}); return }   // 처음 볼 땐 문자부터
   closePop();
   pop=new maplibregl.Popup({className:'qpop',closeButton:false,closeOnClick:true,anchor:'bottom',offset:46,maxWidth:'320px'})
     .setLngLat(ll(q)).setHTML(cardHtml(q)).addTo(map);
