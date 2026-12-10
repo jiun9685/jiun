@@ -156,6 +156,30 @@ html,body{margin:0;height:100%;background:var(--ink);font-family:Pretendard,-app
 .banner.show{transform:translate(-50%,0);visibility:visible;transition:transform .35s cubic-bezier(.2,1.3,.4,1),visibility 0s}
 .banner .k{font-size:11px;font-weight:800;color:#fff;background:var(--pink);padding:2px 7px;display:inline-block}
 .banner .bt{font-size:16px;font-weight:800;color:#fff;margin-top:4px}
+
+/* ===== 관계도 ===== */
+.rel{position:fixed;inset:0;z-index:2000;display:none;flex-direction:column;color:#fff;
+  background:radial-gradient(120% 80% at 25% 70%,#8a4a9e 0%,#5b3482 35%,#3a2a6c 65%,#2c2752 100%)}
+.rel.show{display:flex}
+.rel .rtabs{background:rgba(22,22,40,.92);display:flex;justify-content:center;gap:26px;padding:calc(env(safe-area-inset-top) + 14px) 16px 12px;font-weight:800;font-size:17px}
+.rel .rtabs button{background:none;border:0;color:#e9e6f5;font:inherit;padding:2px 2px 6px;cursor:pointer;opacity:.85}
+.rel .rtabs button.on{color:var(--pink2);opacity:1;border-bottom:2px solid var(--pink2)}
+.rel .stage{position:relative;flex:1;overflow:hidden}
+.rel .photo{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:calc(100% - 20px);max-width:none;-webkit-mask-image:radial-gradient(ellipse 72% 125% at 50% 100%,#000 82%,transparent 100%);mask-image:radial-gradient(ellipse 72% 125% at 50% 100%,#000 82%,transparent 100%)}
+.rel .nophoto{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);color:#d9cdea;font-size:13px;opacity:.8;text-align:center}
+.rel .nm{position:absolute;top:40%;font-size:clamp(38px,11vw,96px);font-weight:900;letter-spacing:-1px;text-shadow:0 4px 22px rgba(0,0,0,.45);display:flex;align-items:center;gap:8px}
+.rel .nm.l{left:12px}.rel .nm.r{right:12px}
+.rel .nm i{font-style:normal;width:26px;height:26px;border-radius:50%;background:rgba(20,20,40,.75);font-size:14px;display:grid;place-items:center}
+.rel .pill{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translateX(-50%);background:rgba(28,26,48,.9);
+  display:flex;align-items:center;gap:12px;padding:10px 18px;font-weight:800;font-size:17px;white-space:nowrap;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.rel .pill .sep{width:1px;height:18px;background:rgba(255,255,255,.35)}
+.rel .pill svg{width:24px;height:24px}
+.rel .exit{position:absolute;right:16px;bottom:calc(env(safe-area-inset-bottom) + 26px);background:none;border:0;color:#fff;font:inherit;font-weight:800;font-size:15px;display:flex;align-items:center;gap:6px;cursor:pointer}
+.rel .exit b{width:26px;height:26px;border-radius:50%;background:#fff;color:#222;display:grid;place-items:center;font-size:13px}
+@media (max-width:520px){.rel .pill{bottom:calc(env(safe-area-inset-bottom) + 64px)}.rel .exit{bottom:calc(env(safe-area-inset-bottom) + 18px)}}
+@media (max-aspect-ratio:4/5){.rel .photo{height:72%}.rel .nm{top:7%}}
+.bottom .relbtn{display:flex;align-items:center;justify-content:center;padding:14px 13px}
+.bottom .relbtn svg{width:18px;height:18px;color:var(--pink)}
 </style>
 </head>
 <body>
@@ -163,12 +187,13 @@ html,body{margin:0;height:100%;background:var(--ink);font-family:Pretendard,-app
 
 <div class="top">
   <div class="logo"><div class="badge">J</div>Jiun</div>
-  <div class="hearts" id="hearts"></div>
+  <div class="hearts" id="hearts" onclick="openRel()" style="cursor:pointer"></div>
 </div>
 <div class="who" id="who"></div>
 <div class="toast" id="toast"></div>
 <div class="bottom" id="bottom"></div>
 <div class="banner" id="banner"></div>
+<div class="rel" id="rel"></div>
 
 <div class="dim" id="dim" onclick="closeSheet()"></div>
 <div class="sheet" id="sheet"></div>
@@ -364,6 +389,7 @@ function render(){
   const newQ=S.quests.filter(isNew).length;
   document.getElementById('bottom').innerHTML =
     `<button class="btn ghost" onclick="openList()">목록${newQ?`<span class="cnt">${newQ}</span>`:''}</button>`+
+    `<button class="btn ghost relbtn" onclick="openRel()" aria-label="관계도">${svg('heart')}</button>`+
     `<button class="btn ghost shopbtn" ${v==='bf'?'style="flex:1"':''} onclick="openShop()">${svg('shop')}상점${v==='me'&&unused?`<span class="cnt">${unused}</span>`:''}</button>`+
     (v==='me'?`<button class="btn" onclick="startPlace()">+ 퀘스트 보내기</button>`:'');
   if(popId){const q=S.quests.find(x=>x.id===popId); if(q) pop.setHTML(cardHtml(q)); else closePop();}
@@ -387,6 +413,28 @@ function banner(kicker,title,qid){ const b=document.getElementById('banner');
 setInterval(()=>{ const now=Date.now(); let opened=false;
   document.querySelectorAll('.cd[data-t]').forEach(el=>{ const t=+el.dataset.t; if(t<=now) opened=true; else el.textContent=left(t-now) });
   if(opened) render(); },1000);
+
+/* ===== 관계도: 완료한 퀘스트 하트가 쌓이기만 함 (상점에서 써도 안 줄어듦), 최대 100, 4단계 ===== */
+const REL_MAX=100, REL_STAGES=['이제 시작','설렘','단짝','찐사랑','영원히'];
+let relPhoto=null;
+const relStage = t => t>0 ? Math.min(4,Math.ceil(Math.min(t,REL_MAX)/(REL_MAX/4))) : 0;   // 1~25:1단계 … 76~100:4단계
+function relHeart(frac){ const o=Math.round(frac*100);
+  return `<svg viewBox="0 0 24 24"><defs><linearGradient id="rh" x1="0" y1="1" x2="0" y2="0"><stop offset="${o}%" stop-color="#ff6fa0"/><stop offset="${o}%" stop-color="#8d8aa8"/></linearGradient></defs><path fill="url(#rh)" d="${ICONS.heart.d}"/></svg>` }
+async function openRel(){
+  const total=Math.min(REL_MAX,earned()), stage=relStage(total);
+  const el=document.getElementById('rel'); closePop(); closeSheet();
+  const bfName=esc(PEOPLE.bf.name), meName=PEOPLE.me.name==='Jiun'?'지언':esc(PEOPLE.me.name);
+  el.innerHTML=`<div class="rtabs"><button class="on">${bfName}과 ${meName}</button><button onclick="closeRel()">지도</button></div>
+    <div class="stage">${relPhoto?`<img class="photo" src="${relPhoto}" alt="">`:`<div class="nophoto">${LIVE?'사진 불러오는 중…':'연습 화면에는 사진이 없어요'}</div>`}
+      <div class="nm l"><i>‹</i>${bfName}</div><div class="nm r">${meName}<i>›</i></div>
+      <div class="pill">${relHeart(stage/4)}${REL_STAGES[stage]} (${stage}/4)<span class="sep"></span>♥ ${total} / ${REL_MAX}</div>
+      <button class="exit" onclick="closeRel()">나가기 <b>✕</b></button></div>`;
+  el.classList.add('show');
+  if(LIVE && !relPhoto){ try{ const {data,error}=await sb.storage.from('jiun-private').download('couple.jpg'); if(error) throw error;
+      relPhoto=URL.createObjectURL(data); if(el.classList.contains('show')) openRel() }
+    catch(e){ const n=el.querySelector('.nophoto'); if(n) n.textContent='사진을 불러오지 못했어요' } }
+}
+function closeRel(){ document.getElementById('rel').classList.remove('show') }
 let prevSnap=null;
 function notifyChanges(){
   const snap={q:new Set(S.quests.map(q=>q.id)),done:new Set(S.quests.filter(q=>q.done).map(q=>q.id)),p:new Set(S.purchases.map(p=>p.id))};
