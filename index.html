@@ -293,6 +293,8 @@ function addMarker(html, pos, onClick){
   const m=new maplibregl.Marker({element:el,anchor:'center'}).setLngLat(ll(pos)).addTo(map);
   markerList.push(m); return el;
 }
+const PREVIEW = () => LIVE && S.realRole && S.viewer!==S.realRole;   // Jiun 이 준영 화면을 미리보는 중
+function previewBlock(){ if(!PREVIEW()) return false; toast('미리보기라 눌러도 바뀌지 않아요',2000); return true }
 const isNew = q => !q.done && S.viewer==='bf' && !q.seen.bf;
 function homeHtml(p){
   return `<div class="pin home ${p}"><div class="ring"></div><div class="core">${svg('home')}</div><div class="dist">${esc(PEOPLE[p].homeLabel)}</div></div>`;
@@ -319,7 +321,7 @@ function openQ(q, pan=true){
     .setLngLat(ll(q)).setHTML(cardHtml(q)).addTo(map);
   popId=q.id; pop.on('close',()=>{if(popId===q.id)popId=null});
   if(pan) map.easeTo({center:ll(q),offset:[0,150],duration:400});
-  if(isNew(q)){ q.seen.bf=true; save(); if(markers[q.id]) markers[q.id].innerHTML=questHtml(q);
+  if(isNew(q) && !PREVIEW()){ q.seen.bf=true; save(); if(markers[q.id]) markers[q.id].innerHTML=questHtml(q);
     if(LIVE) sb.from('quests').update({seen_bf:true}).eq('id',q.id).then(()=>{}); }
 }
 function render(){
@@ -329,7 +331,7 @@ function render(){
   const v=S.viewer;
   document.getElementById('hearts').innerHTML=
     `<div class="hchip">${svg('heart')}${v==='bf'?'내 하트':esc(PEOPLE.bf.name)} <b>${balance()}</b></div>`;
-  document.getElementById('who').innerHTML = LIVE ? '' : `<span class="lb">시안용 · 보는 사람</span>`+
+  document.getElementById('who').innerHTML = (LIVE && S.realRole!=='me') ? '' : `<span class="lb">${LIVE?'미리보기':'시안용 · 보는 사람'}</span>`+
     ['me','bf'].map(p=>`<button class="${v===p?'on':''} ${p}" onclick="setViewer('${p}')">${esc(PEOPLE[p].name)}</button>`).join('');
   const unused=S.purchases.filter(p=>!p.used).length;
   const newQ=S.quests.filter(isNew).length;
@@ -340,7 +342,7 @@ function render(){
   if(popId){const q=S.quests.find(x=>x.id===popId); if(q) pop.setHTML(cardHtml(q)); else closePop();}
   if(sheetKind==='shop') openShop(); else if(sheetKind==='list') openList();
 }
-function setViewer(p){S.viewer=p;save();closePop();closeSheet();render();map.flyTo({center:ll(PEOPLE[p].home),zoom:13.4,duration:800})}
+function setViewer(p){S.viewer=p;save();closePop();closeSheet();render();if(PREVIEW())toast(PEOPLE.bf.name+' 화면 미리보기예요 · 눌러도 진짜로 바뀌지 않아요',3000);map.flyTo({center:ll(PEOPLE[p].home),zoom:13.4,duration:800})}
 
 /* ===== 알림음·배너 (앱이 열려 있을 때) ===== */
 const SND={quest:new Audio('quest.wav'),heart:new Audio('heart.wav')};
@@ -358,7 +360,7 @@ let prevSnap=null;
 function notifyChanges(){
   const snap={q:new Set(S.quests.map(q=>q.id)),done:new Set(S.quests.filter(q=>q.done).map(q=>q.id)),p:new Set(S.purchases.map(p=>p.id))};
   if(prevSnap){
-    if(S.viewer==='bf'){
+    if((S.realRole||S.viewer)==='bf'){
       const nq=S.quests.filter(q=>!prevSnap.q.has(q.id));
       if(nq.length){ play('quest'); banner('새로운 퀘스트', nq[nq.length-1].title, nq[nq.length-1].id) }
     }else{
@@ -381,6 +383,7 @@ function toast(t,ms=1800){const el=document.getElementById('toast');el.textConte
   clearTimeout(toast.t); if(ms) toast.t=setTimeout(()=>el.style.display='none',ms)}
 
 async function doneQ(id){
+  if(previewBlock()) return;
   const ok=await act(()=>{S.quests.find(x=>x.id===id).done=true},
     async()=>chk(await sb.from('quests').update({done:true,done_at:new Date().toISOString()}).eq('id',id)));
   const q=S.quests.find(x=>x.id===id); if(ok&&q){openQ(q,false);toast('♥ 획득!');play('heart')}
@@ -481,6 +484,7 @@ async function submitItem(){
 async function delItem(id){ if(!confirm('이 상품을 내릴까요? (이미 산 것은 그대로 남아요)'))return;
   await act(()=>{S.items=S.items.filter(x=>x.id!==id)}, async()=>chk(await sb.from('shop_items').delete().eq('id',id))) }
 async function buy(id){
+  if(previewBlock()) return;
   const it=S.items.find(x=>x.id===id); if(!it)return;
   if(balance()<it.price){alert('하트가 부족해요');return}
   if(!confirm(`'${it.title}'을(를) ♥${it.price}로 살까요?`))return;
@@ -531,7 +535,7 @@ async function enter(){
   const mine=ms.find(m=>m.user_id===uid);
   if(!mine || ms.length<2){ await sb.auth.signOut(); return enterLogin(!mine?'등록되지 않은 계정이에요':'두 사람 등록이 아직 안 끝났어요') }
   PEOPLE={}; for(const m of ms) PEOPLE[m.role]={name:m.name,badge:m.badge||'J',home:{lat:m.home_lat,lng:m.home_lng},homeLabel:m.home_label||m.name};
-  S.viewer=mine.role;
+  S.viewer=mine.role; S.realRole=mine.role;
   document.getElementById('login').classList.remove('show');
   map.jumpTo({center:ll(PEOPLE[S.viewer].home),zoom:13.4});
   await reload();
@@ -548,7 +552,7 @@ async function setupNativePush(){
     if(perm.receive!=='granted') return;
     await P.addListener('registration', async t=>{
       const uid=(await sb.auth.getUser()).data.user?.id; if(!uid) return;
-      await sb.from('push_tokens').upsert({token:t.value,user_id:uid,role:S.viewer,updated_at:new Date().toISOString()});
+      await sb.from('push_tokens').upsert({token:t.value,user_id:uid,role:S.realRole||S.viewer,updated_at:new Date().toISOString()});
     });
     await P.addListener('pushNotificationActionPerformed', ()=>reload().catch(()=>{}));
     await P.register();
