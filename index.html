@@ -112,6 +112,8 @@ html,body{margin:0;height:100%;background:var(--ink);font-family:Pretendard,-app
 .btn:disabled{opacity:.5}
 .stamp{margin-top:12px;text-align:center;font-weight:800;color:var(--pink2);border:1.5px dashed var(--pink2);padding:8px}
 .sent{margin-top:12px;font-size:12.5px;color:var(--sub)}
+.reqbox{margin-top:12px;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:var(--sky);border:1.5px solid var(--sky);border-radius:10px;padding:8px 10px}
+.reqbox svg{width:15px;height:15px;flex:none}.reqbox.wait{color:var(--sub);border-color:var(--line,#3a3d5c);border-style:dashed}
 .timer{margin-top:10px;font-size:12.5px;color:var(--sub);display:flex;align-items:center;gap:6px}.timer b{color:#fff;font-variant-numeric:tabular-nums}
 .timer svg{width:14px;height:14px}
 .btn.wait{background:#2a2e52;color:var(--sub);cursor:default}
@@ -397,7 +399,7 @@ function homeHtml(p){
   return `<div class="pin home ${p}"><div class="ring"></div><div class="core">${HOME_PHOTO[p]?`<img src="${HOME_PHOTO[p]}" alt="">`:svg('home')}</div><div class="dist">${esc(homeLabel(p))}</div></div>`;
 }
 function questHtml(q){
-  const c=q.done?'#9a9db3':locked(q)?'#b46a8f':'#ff4f8b';
+  const c=q.done?'#9a9db3':q.req?'#3fb6ff':locked(q)?'#b46a8f':'#ff4f8b';
   return `<div class="qpin ${isNew(q)?'new':''}"><svg class="drop" viewBox="0 0 30 40"><path d="M15 39C15 39 2 24.5 2 14.5a13 13 0 0 1 26 0C28 24.5 15 39 15 39z" fill="${c}" stroke="#fff" stroke-width="2"/></svg>
     <div class="ic">${svg(q.done?'check':locked(q)?'lock':q.icon)}</div></div>`;
 }
@@ -405,9 +407,11 @@ function cardHtml(q){
   const v=S.viewer, from=PEOPLE.me;
   let action;
   if(q.done) action=`<div class="stamp">${v==='me'?esc(PEOPLE.bf.name)+' ':''}퀘스트 완료! ♥ 획득</div>`;
+  else if(v==='me' && q.req) action=`<div class="reqbox">${svg('heart')}${esc(subj(PEOPLE.bf.name))} 완료했대요! 수락하면 ♥${q.reward} 쌓여요</div><div class="qbtns"><button class="btn" onclick="approveQ('${q.id}')">수락</button><button class="btn ghost" onclick="rejectQ('${q.id}')">거절</button></div>`;
   else if(v==='me') action=`${locked(q)?`<div class="timer">${svg('lock')}${whenTxt(q.unlock)}부터 완료 가능 · <b class="cd" data-t="${q.unlock}">${left(q.unlock-Date.now())}</b></div>`:''}<div class="sent">${esc(PEOPLE.bf.name)}에게 보낸 퀘스트예요.</div><div class="qbtns"><button class="btn" onclick="editQ('${q.id}')">수정</button><button class="btn ghost" onclick="delQ('${q.id}')">삭제</button></div>`;
   else if(locked(q)) action=`<div class="timer">${svg('lock')}${whenTxt(q.unlock)}부터 완료할 수 있어요</div><div class="qbtns"><button class="btn wait" onclick="toast('아직 열리지 않았어요')">남은 시간 <b class="cd" data-t="${q.unlock}">${left(q.unlock-Date.now())}</b></button></div>`;
-  else action=`<div class="qbtns"><button class="btn sky" onclick="doneQ('${q.id}')">완료하기</button></div>`;
+  else if(q.req) action=`<div class="reqbox wait">${esc(subj(PEOPLE.me.name))} 확인을 기다리는 중이에요</div><div class="qbtns"><button class="btn ghost" onclick="cancelReqQ('${q.id}')">요청 취소</button></div>`;
+  else action=`<div class="qbtns"><button class="btn sky" onclick="doneQ('${q.id}')">완료 요청</button></div>`;
   return `<div class="qcard">${isNew(q)?'<div class="tag">새로운 퀘스트</div>':''}
     <div class="qhead"><div class="badge">${esc(from.badge)}</div><div class="qtitle">${esc(q.title)}</div></div>
     <div class="qdesc"><span class="rw">+${svg('heart')}</span> ${esc(subj(from.name))} 이거 정말 고마워할 거예요.${shortDesc(q)}</div>
@@ -450,8 +454,8 @@ function render(){
     `<div class="hchip">${svg('heart')}${v==='bf'?'내 하트':esc(PEOPLE.bf.name)} <b>${balance()}</b></div>`;
   document.getElementById('who').innerHTML = (LIVE && S.realRole!=='me') ? '' : `<span class="lb">${LIVE?'미리보기':'시안용 · 보는 사람'}</span>`+
     ['me','bf'].map(p=>`<button class="${v===p?'on':''} ${p}" onclick="setViewer('${p}')">${esc(PEOPLE[p].name)}</button>`).join('');
-  const unused=S.purchases.filter(p=>!p.used).length;
-  const newQ=S.quests.filter(isNew).length;
+  const unused=S.purchases.filter(p=>!p.used&&p.useReq).length;
+  const newQ=v==='me'?S.quests.filter(q=>!q.done&&q.req).length:S.quests.filter(isNew).length;
   document.getElementById('bottom').innerHTML =
     (v==='bf'   // 준영 화면: 상점 | 관계도 | 그녀의 부탁
       ? `<button class="btn ghost shopbtn" onclick="openShop()">${svg('shop')}상점</button>`+
@@ -575,14 +579,24 @@ async function openRel(){
 function closeRel(){ document.getElementById('rel').classList.remove('show') }
 let prevSnap=null;
 function notifyChanges(){
-  const snap={q:new Set(S.quests.map(q=>q.id)),done:new Set(S.quests.filter(q=>q.done).map(q=>q.id)),p:new Set(S.purchases.map(p=>p.id))};
+  const ids=(a,f)=>new Set(a.filter(f).map(x=>x.id));
+  const snap={q:ids(S.quests,()=>1),done:ids(S.quests,q=>q.done),req:ids(S.quests,q=>q.req&&!q.done),
+    p:ids(S.purchases,()=>1),used:ids(S.purchases,p=>p.used),ureq:ids(S.purchases,p=>p.useReq&&!p.used)};
+  const fresh=(a,k,f)=>a.filter(x=>f(x)&&!prevSnap[k].has(x.id));
   if(prevSnap){
     if((S.realRole||S.viewer)==='bf'){
       const nq=S.quests.filter(q=>!prevSnap.q.has(q.id));
+      const nd=fresh(S.quests,'done',q=>q.done), nr=S.quests.filter(q=>prevSnap.req.has(q.id)&&!q.req&&!q.done),
+            nu=fresh(S.purchases,'used',p=>p.used), nur=S.purchases.filter(p=>prevSnap.ureq.has(p.id)&&!p.useReq&&!p.used);
       if(nq.length){ play('quest'); banner('새로운 퀘스트', nq[nq.length-1].title, nq[nq.length-1].id) }
+      else if(nd.length){ play('heart'); banner('퀘스트 완료! ♥ 획득', nd[nd.length-1].title, nd[nd.length-1].id) }
+      else if(nr.length){ banner('완료 요청이 거절됐어요', nr[nr.length-1].title, nr[nr.length-1].id) }
+      else if(nu.length){ play('heart'); banner('사용 완료!', nu[nu.length-1].title, null) }
+      else if(nur.length){ banner('사용 요청이 거절됐어요', nur[nur.length-1].title, null) }
     }else{
-      const nd=S.quests.filter(q=>q.done&&!prevSnap.done.has(q.id)), np=S.purchases.filter(p=>!prevSnap.p.has(p.id));
-      if(nd.length){ play('heart'); banner(PEOPLE.bf.name+' 퀘스트 완료!', nd[nd.length-1].title, nd[nd.length-1].id) }
+      const nr=fresh(S.quests,'req',q=>q.req&&!q.done), np=fresh(S.purchases,'p',()=>1), nur=fresh(S.purchases,'ureq',p=>p.useReq&&!p.used);
+      if(nr.length){ play('heart'); banner(PEOPLE.bf.name+' 완료 요청!', nr[nr.length-1].title, nr[nr.length-1].id) }
+      else if(nur.length){ play('heart'); banner(PEOPLE.bf.name+' 사용 요청!', nur[nur.length-1].title, null) }
       else if(np.length){ play('heart'); banner(PEOPLE.bf.name+' 해금!', np[np.length-1].title, null) }
     }
   }
@@ -599,13 +613,21 @@ async function act(demoFn, liveFn){
 function toast(t,ms=1800){const el=document.getElementById('toast');el.textContent=t;el.style.display='block';
   clearTimeout(toast.t); if(ms) toast.t=setTimeout(()=>el.style.display='none',ms)}
 
+// 준영: 완료 요청 → 지언: 수락하면 완료 + 하트, 거절하면 요청만 지움
+const reopen = id => { const q=S.quests.find(x=>x.id===id); if(q) openQ(q,false) };
+async function setQ(id, demo, row){ return act(()=>Object.assign(S.quests.find(x=>x.id===id),demo), async()=>chk(await sb.from('quests').update(row).eq('id',id))) }
 async function doneQ(id){
   if(previewBlock()) return;
   { const q0=S.quests.find(x=>x.id===id); if(q0&&locked(q0)){ toast('아직 열리지 않았어요'); return } }
-  const ok=await act(()=>{S.quests.find(x=>x.id===id).done=true},
-    async()=>chk(await sb.from('quests').update({done:true,done_at:new Date().toISOString()}).eq('id',id)));
-  const q=S.quests.find(x=>x.id===id); if(ok&&q){openQ(q,false);toast('♥ 획득!');play('heart')}
+  if(await setQ(id,{req:true},{done_req_at:new Date().toISOString()})){ reopen(id); toast(`완료 요청! ${subj(PEOPLE.me.name)} 수락하면 ♥가 쌓여요`,2600) }
 }
+async function cancelReqQ(id){ if(previewBlock()) return;
+  if(await setQ(id,{req:false},{done_req_at:null})) reopen(id) }
+async function approveQ(id){ if(previewBlock()) return;
+  if(await setQ(id,{done:true},{done:true,done_at:new Date().toISOString()})){ reopen(id); toast('수락했어요 ♥'); play('heart') } }
+async function rejectQ(id){ if(previewBlock()) return;
+  if(!confirm('완료 요청을 거절할까요? 퀘스트는 그대로 남아요.')) return;
+  if(await setQ(id,{req:false},{done_req_at:null})) reopen(id) }
 async function delQ(id){ if(!confirm('이 퀘스트를 지울까요?'))return; closePop();
   await act(()=>{S.quests=S.quests.filter(x=>x.id!==id)}, async()=>chk(await sb.from('quests').delete().eq('id',id))) }
 
@@ -674,8 +696,10 @@ function openShop(){
   };
   const ps=[...S.purchases].sort((a,b)=>b.created-a.created);
   const pRow=p=>`<div class="item static ${p.used?'done':''}"><div class="ic">${svg(p.icon)}</div>
-    <div class="grow"><div class="t">${esc(p.title)}</div><div class="s">${md(p.created)} 구매 · ♥${p.price}</div></div>
-    ${p.used?'<span class="state used">사용 완료</span>':(v==='me'?`<button class="btn mini" onclick="useP('${p.id}')">사용 완료</button>`:'<span class="state">사용 전</span>')}</div>`;
+    <div class="grow"><div class="t">${esc(p.title)}</div><div class="s">${md(p.created)} 구매 · ♥${p.price}${!p.used&&p.useReq&&v==='bf'?' · <b style="color:var(--sky)">확인 대기</b>':''}</div></div>
+    ${p.used?'<span class="state used">사용 완료</span>'
+      :v==='me'?(p.useReq?`<span class="state">사용 요청!</span><button class="btn mini" onclick="useP('${p.id}')">수락</button><button class="btn ghost mini" onclick="rejectUse('${p.id}')">거절</button>`:'<span class="state">사용 전</span>')
+      :(p.useReq?`<button class="btn ghost mini" onclick="cancelUse('${p.id}')">요청 취소</button>`:`<button class="btn sky mini" onclick="reqUse('${p.id}')">사용하기</button>`)}</div>`;
   sheet(`<h3>${svg('shop')}해금 상점<span class="bal">${svg('heart')}${v==='bf'?'내 하트':esc(PEOPLE.bf.name)} ${bal}</span></h3>
     ${v==='me'?'<button class="btn" style="width:100%" onclick="openItemForm()">+ 상품 올리기</button>':
       `<div class="s" style="font-size:13px;color:var(--sub)">퀘스트를 완료하고 모은 하트로 ${esc(subj(PEOPLE.me.name).slice(0,-1))}의 선물을 해금하세요.</div>`}
@@ -718,17 +742,22 @@ async function buy(id){
     async()=>chk(await sb.rpc('buy_item',{p_item:id})));
   if(ok){toast(`해금! ${PEOPLE.me.name}에게 보여 주세요`,2500);play('heart')}
 }
-async function useP(id){
-  await act(()=>{S.purchases.find(x=>x.id===id).used=true},
-    async()=>chk(await sb.from('purchases').update({used:true,used_at:new Date().toISOString()}).eq('id',id)));
-}
+async function setP(id, demo, row){ if(previewBlock()) return false;
+  const ok=await act(()=>Object.assign(S.purchases.find(x=>x.id===id),demo), async()=>chk(await sb.from('purchases').update(row).eq('id',id)));
+  if(ok) openShop(); return ok }
+async function useP(id){ if(await setP(id,{used:true},{used:true,used_at:new Date().toISOString()})) toast('사용 완료!') }
+async function rejectUse(id){ if(!confirm('사용 요청을 거절할까요? 산 것은 그대로 남아요.')) return; await setP(id,{useReq:false},{use_req_at:null}) }
+async function reqUse(id){ const p=S.purchases.find(x=>x.id===id); if(!p) return;
+  if(!confirm(`'${p.title}'을(를) 지금 쓸까요? ${subj(PEOPLE.me.name)} 수락하면 사용 완료돼요.`)) return;
+  if(await setP(id,{useReq:true},{use_req_at:new Date().toISOString()})) toast('사용 요청을 보냈어요',2200) }
+async function cancelUse(id){ await setP(id,{useReq:false},{use_req_at:null}) }
 
 /* ===== 목록 ===== */
 function openList(){
   const v=S.viewer, by=(a,b)=>b.created-a.created;
   const open=S.quests.filter(q=>!q.done).sort(by), done=S.quests.filter(q=>q.done).sort(by);
   const row=q=>`<div class="item ${q.done?'done':''}" onclick="goQ('${q.id}')"><div class="ic">${svg(q.done?'check':q.icon)}</div>
-    <div class="grow"><div class="t">${esc(q.title)}</div><div class="s">${esc(q.place||'')} · ${fmt(dist(PEOPLE[v].home,q))}${isNew(q)?' · <b style="color:var(--pink2)">NEW</b>':''}${locked(q)?` · ⏳<span class="cd" data-t="${q.unlock}">${left(q.unlock-Date.now())}</span>`:''}</div></div><div class="r">+♥</div></div>`;
+    <div class="grow"><div class="t">${esc(q.title)}</div><div class="s">${esc(q.place||'')} · ${fmt(dist(PEOPLE[v].home,q))}${isNew(q)?' · <b style="color:var(--pink2)">NEW</b>':''}${q.req&&!q.done?` · <b style="color:var(--sky)">${v==='me'?'완료 요청':'확인 대기'}</b>`:''}${locked(q)?` · ⏳<span class="cd" data-t="${q.unlock}">${left(q.unlock-Date.now())}</span>`:''}</div></div><div class="r">+♥</div></div>`;
   const sec=(h,a)=>`<h4>${h} (${a.length})</h4>`+(a.length?a.map(row).join(''):'<div class="empty">없어요</div>');
   sheet(`<h3>퀘스트 목록</h3><div class="list">${sec(v==='me'?'진행 중':'받은 퀘스트',open)}${sec('완료',done)}</div>
     <button class="reset" onclick="toggleSound()">알림음 ${soundOn?'끄기':'켜기'}</button><br>${LIVE?'<button class="reset" onclick="logout()">로그아웃</button>':'<button class="reset" onclick="resetAll()">시안 데이터 처음으로 되돌리기</button>'}`,'list');
@@ -748,9 +777,9 @@ async function reload(){
     sb.from('purchases').select('*')]);
   [q,i,p].forEach(chk);
   S.quests=q.data.map(r=>({id:r.id,from:'me',title:r.title,desc:r.descr,place:r.place,icon:r.icon,reward:r.reward,
-    lat:r.lat,lng:r.lng,unlock:r.unlock_at?Date.parse(r.unlock_at):null,created:Date.parse(r.created_at),done:r.done,seen:{me:true,bf:r.seen_bf}}));
+    lat:r.lat,lng:r.lng,unlock:r.unlock_at?Date.parse(r.unlock_at):null,created:Date.parse(r.created_at),done:r.done,req:!!r.done_req_at,seen:{me:true,bf:r.seen_bf}}));
   S.items=i.data.map(r=>({id:r.id,title:r.title,descr:r.descr,icon:r.icon,price:r.price}));
-  S.purchases=p.data.map(r=>({id:r.id,title:r.title,icon:r.icon,price:r.price,created:Date.parse(r.created_at),used:r.used}));
+  S.purchases=p.data.map(r=>({id:r.id,title:r.title,icon:r.icon,price:r.price,created:Date.parse(r.created_at),used:r.used,useReq:!!r.use_req_at}));
   render(); notifyChanges();
 }
 let reloadT=null;
