@@ -859,7 +859,10 @@ function openMsgs(){
     <div class="list"><h4>주고받은 메시지</h4><div class="mlist" id="mlist"></div></div>`,'msgs');
   renderMsgList();
 }
-function pickQuick(b){ const t=document.getElementById('mT'); t.value=b.textContent; t.focus() }
+function pickQuick(b){   // 쓰던 글 맨 뒤에 상용구 붙이기 (사이 띄어쓰기 자동)
+  const t=document.getElementById('mT'), v=t.value, add=b.textContent;
+  t.value=(v&&!/\s$/.test(v)?v+' ':v)+add; t.value=t.value.slice(0,200);
+  t.focus(); t.setSelectionRange(t.value.length,t.value.length) }
 function renderMsgList(){
   const el=document.getElementById('mlist'); if(!el) return; const me=myRole();
   const list=[...S.messages].sort((a,b)=>b.created-a.created).slice(0,50);
