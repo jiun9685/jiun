@@ -132,9 +132,14 @@ html,body{margin:0;height:100%;background:var(--ink);font-family:Pretendard,-app
 
 /* ---------- 시트 ---------- */
 .dim{position:fixed;inset:0;z-index:1200;background:rgba(0,0,0,.45);display:none}
-.sheet{position:fixed;z-index:1300;left:0;right:0;bottom:0;max-height:84vh;overflow:auto;background:var(--navy);border-top:2px solid var(--pink);
+.sheet{position:fixed;z-index:1300;left:0;right:0;bottom:0;max-height:75vh;overflow:auto;overscroll-behavior:contain;background:var(--navy);border-top:2px solid var(--pink);
   padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);transform:translateY(105%);transition:transform .25s}
 .sheet.open{transform:none}
+/* 창 맨 위: 손잡이(잡고 쓸어내리면 닫힘) + ✕ */
+.shd{position:sticky;top:-18px;z-index:3;height:38px;margin:-18px -16px 4px;background:var(--navy);display:flex;justify-content:center;align-items:center;touch-action:none;cursor:grab}
+.shd .grab{width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.32)}
+.shd .sx{position:absolute;right:8px;top:2px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;font-size:16px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.sheet.drag{transition:none}
 .sheet h3{margin:0 0 14px;font-size:18px;display:flex;align-items:center;gap:8px}
 .sheet h3 > svg{width:20px;height:20px;color:var(--pink)}
 .sheet h3 .bal{margin-left:auto;font-size:15px;color:var(--sky);display:flex;align-items:center;gap:4px}
@@ -893,8 +898,25 @@ function goQ(id){const q=S.quests.find(x=>x.id===id);closeSheet();map.jumpTo({zo
 function resetAll(){if(!confirm('시안 데이터를 처음 상태로 되돌릴까요?'))return;S=seed();save();closeSheet();render()}
 
 let sheetKind=null;
-function sheet(html,kind){sheetKind=kind;const s=document.getElementById('sheet');s.innerHTML=html;document.getElementById('dim').style.display='block';cancelAnimationFrame(sheet.raf);sheet.raf=requestAnimationFrame(()=>s.classList.add('open'))}
-function closeSheet(){sheetKind=null;cancelAnimationFrame(sheet.raf);document.getElementById('sheet').classList.remove('open');document.getElementById('dim').style.display='none'}
+// 창을 열면 방문 기록을 한 칸 쌓아 둠 → 안드로이드 뒤로 가기(또는 브라우저 뒤로)를 누르면 앱이 꺼지지 않고 창만 닫힘
+let sheetHist=false, ignorePop=0;
+function sheet(html,kind){sheetKind=kind;const s=document.getElementById('sheet');
+  s.innerHTML=`<div class="shd" id="shd"><div class="grab"></div><button class="sx" onclick="closeSheet()" aria-label="닫기">✕</button></div>`+html;
+  document.getElementById('dim').style.display='block';cancelAnimationFrame(sheet.raf);sheet.raf=requestAnimationFrame(()=>s.classList.add('open'));
+  if(!sheetHist){ try{ history.pushState({sheet:1},''); sheetHist=true }catch(e){} } }
+function hideSheet(){sheetKind=null;cancelAnimationFrame(sheet.raf);const s=document.getElementById('sheet');s.classList.remove('open','drag');s.style.transform='';document.getElementById('dim').style.display='none'}
+function closeSheet(){ hideSheet(); if(sheetHist){ sheetHist=false; ignorePop++; history.back() } }
+window.addEventListener('popstate',()=>{ if(ignorePop){ ignorePop--; return } if(sheetHist){ sheetHist=false; hideSheet() } });
+// 아래로 쓸어내리면 닫기: 손잡이를 잡았거나, 창 내용이 맨 위일 때 아래로 끌면
+(function(){ const s=document.getElementById('sheet'); let y0=null, dy=0, handle=false;
+  s.addEventListener('touchstart',e=>{ if(!s.classList.contains('open')) return; handle=!!e.target.closest('#shd')&&!e.target.closest('.sx');
+    if(handle||s.scrollTop<=0){ y0=e.touches[0].clientY; dy=0 } else y0=null },{passive:true});
+  s.addEventListener('touchmove',e=>{ if(y0==null) return; dy=e.touches[0].clientY-y0;
+    if(dy<=0||(!handle&&s.scrollTop>0)){ if(!handle){ y0=null; s.classList.remove('drag'); s.style.transform='' } return }
+    e.preventDefault(); s.classList.add('drag'); s.style.transform=`translateY(${dy}px)` },{passive:false});
+  s.addEventListener('touchend',()=>{ if(y0==null) return; y0=null; s.classList.remove('drag');
+    if(dy>90) closeSheet(); else s.style.transform=''; dy=0 });
+})();
 
 /* ===== 서버 모드: 로그인·불러오기·실시간 ===== */
 async function reload(){
