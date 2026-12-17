@@ -213,6 +213,9 @@ html,body{margin:0;height:100%;background:var(--ink);font-family:Pretendard,-app
 .bottom .btn{white-space:nowrap}
 /* ===== 시트 안 탭 ===== */
 .stabs .cnt{position:static;display:inline-grid;margin-left:4px;border:0;min-width:18px;height:18px;font-size:11px;vertical-align:1px}
+.ulk{display:inline-block;margin-top:3px;font-size:11px;font-weight:800;color:#fff;background:var(--pink);padding:1px 6px}
+.bottom .btn.lockd{background:#2a2e52;color:var(--sub)}
+.chk{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--txt);cursor:pointer}.chk input{width:18px;height:18px;accent-color:var(--pink)}
 .stabs{display:flex;gap:6px;margin:-4px 0 14px}
 .stabs button{flex:1;border:1px solid var(--line);background:var(--navy2);color:var(--sub);font:inherit;font-weight:800;font-size:14px;padding:9px 0;cursor:pointer}
 .stabs button.on{background:var(--pink);border-color:var(--pink);color:#fff}
@@ -280,7 +283,7 @@ let PEOPLE = {
   me: { name:'Jiun', badge:'J', home:{lat:37.5663, lng:126.9019}, homeLabel:'우리집 · 마포' },
   bf: { name:'준영', badge:'J', home:{lat:37.4786, lng:127.1446}, homeLabel:'준영이네 · 위례' }
 };
-const KEY = 'jiun-demo-v3';
+const KEY = 'jiun-demo-v4';
 
 /* ===== 아이콘 ===== */
 const ICONS = {
@@ -322,7 +325,12 @@ const myRole = () => S.realRole||S.viewer;
 const dispName = p => p==='me'&&PEOPLE.me.name==='Jiun' ? '지언' : PEOPLE[p].name;
 const senderPic = p => p==='me'?(HOME_PHOTO.avatar||HOME_PHOTO.me):HOME_PHOTO.bf;
 const badgeHtml = p => `<div class="badge ${p}">${esc(PEOPLE[p].badge)}</div>`;
-const nameI = p => subj(dispName(p)).slice(0,-1);   // '준영이', '지언이'
+const nameI = p => subj(dispName(p)).slice(0,-1);
+const canGive = (p=S.viewer) => p==='me' || S.purchases.some(x=>x.buyer===p&&x.unlock==='give');   // 퀘스트 주기 모드(보내기·의뢰함·내 가게)
+function needUnlock(){   // 잠겨 있으면 안내하고 상점으로
+  if(canGive()) return false;
+  const it=S.items.find(i=>i.unlock==='give'&&i.owner!==S.viewer);
+  toast(it?`상점에서 '${it.title}'을(를) 사면 열려요`:'아직 잠겨 있어요',2600); if(it) setTimeout(openShop,400); return true }   // '준영이', '지언이'
 const md = t => {const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()}`};
 
 /* ===== 데이터 ===== */
@@ -343,7 +351,8 @@ function seed(){
       {id:'s3',owner:'me',title:'안마 10분',descr:'',icon:'hand',price:5},
       {id:'s4',owner:'me',title:'소원 하나 들어주기',descr:'뭐든지 (상식선에서)',icon:'star',price:10},
       {id:'s5',owner:'bf',title:'준영표 요리 한 끼',descr:'먹고 싶은 메뉴 말만 해',icon:'food',price:1},
-      {id:'s6',owner:'bf',title:'드라이브 데이트',descr:'',icon:'heart',price:5}
+      {id:'s6',owner:'bf',title:'드라이브 데이트',descr:'',icon:'heart',price:5},
+      {id:'s7',owner:'me',unlock:'give',title:'준영이도 퀘스트 주기',descr:'',icon:'star',price:1}
     ],
     purchases:[],
     messages:[{id:'m1',from:'me',body:'오늘도 수고했어 ♥ 보고 싶다',created:now-h/3,seen:false}]
@@ -499,8 +508,8 @@ function render(){
   document.getElementById('bottom').innerHTML =
       `<button class="btn ghost" onclick="openList()">목록${c(newCnt)}</button>`+
       `<button class="btn ghost shopbtn" onclick="openShop()">${svg('shop')}상점</button>`+
-      `<button class="btn ghost" onclick="openInbox()">의뢰함${c(reqCnt+useCnt)}</button>`+
-      `<button class="btn" onclick="startPlace()">+ 퀘스트 보내기</button>`;
+      (canGive(v) ? `<button class="btn ghost" onclick="openInbox()">의뢰함${c(reqCnt+useCnt)}</button>`+`<button class="btn" onclick="startPlace()">+ 퀘스트 보내기</button>`
+                  : `<button class="btn ghost lockd" onclick="needUnlock()">🔒 의뢰함</button>`+`<button class="btn lockd" onclick="needUnlock()">🔒 퀘스트 보내기</button>`);
   if(popId){const q=S.quests.find(x=>x.id===popId); if(q) pop.setHTML(cardHtml(q)); else closePop();}
   if(sheetKind==='shop') openShop(); else if(sheetKind==='myshop') openMyShop(); else if(sheetKind==='inbox') openInbox(); else if(sheetKind==='list') openList(); else if(sheetKind==='msgs') renderMsgList();
 }
@@ -673,7 +682,7 @@ async function delQ(id){ if(!confirm('이 퀘스트를 지울까요?'))return; c
 
 /* ===== 퀘스트 보내기·수정 (Jiun만) ===== */
 let placing=false, draft=null;
-function startPlace(){ draft={icon:'star',title:'',desc:'',place:''};
+function startPlace(){ if(needUnlock()) return; draft={icon:'star',title:'',desc:'',place:''};
   placing=true;closePop();closeSheet();toast('지도에서 퀘스트 위치를 눌러 주세요',0) }
 function editQ(id){ const q=S.quests.find(x=>x.id===id); if(!q||q.from!==S.viewer)return;
   draft={id:q.id,title:q.title,desc:q.desc||'',place:q.place||'',icon:q.icon,lat:q.lat,lng:q.lng,unlock:q.unlock||null};
@@ -733,31 +742,33 @@ function inboxTabs(cur){   // 의뢰함: 보낸 퀘스트 | 내 가게
 function openShop(){   // 상대 상품 사기 + 내가 산 것
   const v=S.viewer, o=other(v), bal=balance();
   const theirs=S.items.filter(i=>i.owner===o).sort(byPrice), myBuys=S.purchases.filter(p=>p.buyer===v).sort(byNew);
-  const buyRow=it=>{ const lock=bal<it.price;
-    return `<div class="item static ${lock?'locked':''}"><div class="ic">${svg(lock?'lock':it.icon)}</div>
-      <div class="grow"><div class="t">${esc(it.title)}</div>${it.descr?`<div class="s">${linkify(it.descr)}</div>`:''}${lock?`<div class="s">♥${it.price}</div>`:''}</div>
-      ${lock?`<div class="lock">${svg('lock')}♥${it.price-bal} 더 필요</div>`:`<button class="btn sky mini" onclick="buy('${it.id}')">♥${it.price} 구매</button>`}</div>` };
+  const buyRow=it=>{ const got=it.unlock==='give'&&canGive(v), lock=!got&&bal<it.price;
+    return `<div class="item static ${lock?'locked':''} ${got?'done':''}"><div class="ic">${svg(lock?'lock':it.icon)}</div>
+      <div class="grow"><div class="t">${esc(it.title)}</div>${it.descr?`<div class="s">${linkify(it.descr)}</div>`:''}${it.unlock==='give'?'<span class="ulk">🔓 사면 퀘스트 주기 모드가 바로 열려요</span>':''}${lock?`<div class="s">♥${it.price}</div>`:''}</div>
+      ${got?'<span class="state used">해금됨</span>':lock?`<div class="lock">${svg('lock')}♥${it.price-bal} 더 필요</div>`:`<button class="btn sky mini" onclick="buy('${it.id}')">♥${it.price} 구매</button>`}</div>` };
   const boughtRow=p=>`<div class="item static ${p.used?'done':''}">${pHead(p)}${!p.used&&p.useReq?' · <b style="color:var(--sky)">확인 대기</b>':''}</div></div>
-      ${p.used?'<span class="state used">사용 완료</span>':p.useReq?`<button class="btn ghost mini" onclick="cancelUse('${p.id}')">요청 취소</button>`:`<button class="btn sky mini" onclick="reqUse('${p.id}')">사용하기</button>`}</div>`;
+      ${p.unlock?'<span class="state used">해금 완료</span>':p.used?'<span class="state used">사용 완료</span>':p.useReq?`<button class="btn ghost mini" onclick="cancelUse('${p.id}')">요청 취소</button>`:`<button class="btn sky mini" onclick="reqUse('${p.id}')">사용하기</button>`}</div>`;
   sheet(`<h3>${svg('shop')}해금 상점<span class="bal">${svg('heart')}내 하트 ${bal}</span></h3>
     <div class="s" style="font-size:13px;color:var(--sub)">퀘스트를 완료하고 모은 하트로 ${esc(nameI(o))}의 선물을 해금하세요.</div>
     <div class="list">${secOf(esc(nameI(o))+'의 상품',theirs,buyRow,'아직 상품이 없어요')}
     ${secOf('내가 산 것',myBuys,boughtRow,'아직 없어요')}</div>`,'shop');
 }
 function openMyShop(){   // 내 상품 올리기 + 상대가 산 것 사용 수락
+  if(needUnlock()) return;
   const v=S.viewer, o=other(v);
   const mine=S.items.filter(i=>i.owner===v).sort(byPrice), sold=S.purchases.filter(p=>p.buyer===o).sort((a,b)=>(!!b.useReq&&!b.used)-(!!a.useReq&&!a.used)||byNew(a,b));
   const myRow=it=>`<div class="item static"><div class="ic">${svg(it.icon)}</div>
-      <div class="grow"><div class="t">${esc(it.title)}</div>${it.descr?`<div class="s">${linkify(it.descr)}</div>`:''}</div>
+      <div class="grow"><div class="t">${esc(it.title)}</div>${it.descr?`<div class="s">${linkify(it.descr)}</div>`:''}${it.unlock==='give'?`<span class="ulk">🔓 ${esc(dispName(o))} 퀘스트 주기 해금</span>`:''}</div>
       <div class="r">♥${it.price}</div><button class="btn ghost mini" onclick="openItemForm('${it.id}')">수정</button><button class="btn ghost mini" onclick="delItem('${it.id}')">삭제</button></div>`;
   const soldRow=p=>`<div class="item static ${p.used?'done':''}">${pHead(p)}</div></div>
-      ${p.used?'<span class="state used">사용 완료</span>':p.useReq?`<span class="state">사용 요청!</span><button class="btn mini" onclick="useP('${p.id}')">수락</button><button class="btn ghost mini" onclick="rejectUse('${p.id}')">거절</button>`:'<span class="state">사용 전</span>'}</div>`;
+      ${p.unlock?'<span class="state used">해금 완료</span>':p.used?'<span class="state used">사용 완료</span>':p.useReq?`<span class="state">사용 요청!</span><button class="btn mini" onclick="useP('${p.id}')">수락</button><button class="btn ghost mini" onclick="rejectUse('${p.id}')">거절</button>`:'<span class="state">사용 전</span>'}</div>`;
   sheet(`<h3>의뢰함</h3>${inboxTabs('myshop')}
     <div class="list">${secOf(esc(nameI(o))+' 산 것',sold,soldRow,'아직 없어요')}
     ${secOf('내가 올린 상품',mine,myRow,'아직 없어요')}
     <button class="btn" style="width:100%;margin-top:10px" onclick="openItemForm()">+ 상품 올리기</button></div>`,'myshop');
 }
 function openInbox(){   // 의뢰함: 내가 보낸 퀘스트 (완료 요청 수락)
+  if(needUnlock()) return;
   const v=S.viewer, o=other(v), mine=S.quests.filter(q=>q.from===v);
   const req=mine.filter(q=>q.req&&!q.done).sort(byNew), open=mine.filter(q=>!q.req&&!q.done).sort(byNew), done=mine.filter(q=>q.done).sort(byNew);
   const reqRow=q=>`<div class="item static"><div class="ic">${svg(q.icon)}</div><div class="grow"><div class="t">${esc(q.title)}</div><div class="s">${esc(subj(dispName(o)))} 완료했대요!</div></div>
@@ -771,12 +782,13 @@ function openInbox(){   // 의뢰함: 내가 보낸 퀘스트 (완료 요청 수
 }
 function openItemForm(id){
   const e=id?S.items.find(x=>x.id===id):null; if(id&&!e)return;
-  draft=e?{icon:e.icon,price:e.price,editId:e.id}:{icon:'gift',price:3};
+  draft=e?{icon:e.icon,price:e.price,editId:e.id,unlock:e.unlock||null}:{icon:'gift',price:3,unlock:null};
   sheet(`<h3>${svg('shop')}${e?'상품 수정':'상점에 올릴 상품'}</h3>
     <div class="field"><label>상품 이름</label><input id="iT" placeholder="예: 영화 고르기권" maxlength="30" value="${e?esc(e.title):''}"></div>
     <div class="field"><label>설명 (선택)</label><input id="iD" placeholder="예: 다음 데이트 영화는 준영 마음대로" maxlength="50" value="${e?esc(e.descr||''):''}"></div>
     <div class="field"><label>아이콘</label>${pickers('iI',PICK_SHOP,draft.icon)}</div>
     <div class="field"><label>가격 (하트 1~99)</label><input id="iP" type="number" min="1" max="99" value="${draft.price}" inputmode="numeric"></div>
+    ${S.viewer==='me'?`<div class="field"><label class="chk"><input type="checkbox" id="iU" ${draft.unlock==='give'?'checked':''}>해금 상품: ${esc(nameI('bf'))} 사면 퀘스트 주기 모드가 열려요</label></div>`:''}
     ${e?'<div class="s" style="font-size:12px;color:var(--sub);margin:-4px 0 10px">이미 산 것은 산 때 이름·가격 그대로 남아요.</div>':''}
     <div class="row"><button class="btn ghost" onclick="openMyShop()">취소</button><button class="btn" id="iGo" onclick="submitItem()">${e?'저장':'올리기'}</button></div>`,'form');
   bindPick('iI','icon');
@@ -787,8 +799,9 @@ async function submitItem(){
   if(!t){document.getElementById('iT').focus();return}
   if(!(price>=1&&price<=99)){document.getElementById('iP').focus();return}
   document.getElementById('iGo').disabled=true;
-  const it={id:'s'+Date.now(),owner:S.viewer,title:t,descr:document.getElementById('iD').value.trim(),icon:draft.icon,price};
-  const row={title:it.title,descr:it.descr,icon:it.icon,price};
+  const u=document.getElementById('iU'), unlock=S.viewer==='me'&&u&&u.checked?'give':null;
+  const it={id:'s'+Date.now(),owner:S.viewer,unlock,title:t,descr:document.getElementById('iD').value.trim(),icon:draft.icon,price};
+  const row={title:it.title,descr:it.descr,icon:it.icon,price,...(S.viewer==='me'?{unlock}:{})};
   if(draft.editId){ const id=draft.editId;
     await act(()=>Object.assign(S.items.find(x=>x.id===id)||{},row), async()=>chk(await sb.from('shop_items').update(row).eq('id',id)));
   } else await act(()=>S.items.push(it), async()=>chk(await sb.from('shop_items').insert({...row,owner:S.viewer})));
@@ -801,9 +814,11 @@ async function buy(id){
   const it=S.items.find(x=>x.id===id); if(!it||it.owner===S.viewer)return;
   if(balance()<it.price){alert('하트가 부족해요');return}
   if(!confirm(`'${it.title}'을(를) ♥${it.price}로 살까요?`))return;
-  const ok=await act(()=>S.purchases.push({id:'p'+Date.now(),buyer:S.viewer,title:it.title,icon:it.icon,price:it.price,created:Date.now(),used:false}),
+  if(it.unlock==='give'&&canGive()){toast('이미 해금했어요');return}
+  const ok=await act(()=>S.purchases.push({id:'p'+Date.now(),buyer:S.viewer,unlock:it.unlock||null,title:it.title,icon:it.icon,price:it.price,created:Date.now(),used:!!it.unlock}),
     async()=>chk(await sb.rpc('buy_item',{p_item:id})));
-  if(ok){toast(`해금! ${dispName(other(S.viewer))}에게 보여 주세요`,2500);play('heart')}
+  if(ok&&it.unlock==='give'){ closeSheet(); toast('퀘스트 주기 모드가 열렸어요! 🔓',3000); play('heart') }
+  else if(ok){toast(`해금! ${dispName(other(S.viewer))}에게 보여 주세요`,2500);play('heart')}
 }
 async function setP(id, demo, row){ if(previewBlock()) return false;
   const ok=await act(()=>Object.assign(S.purchases.find(x=>x.id===id),demo), async()=>chk(await sb.from('purchases').update(row).eq('id',id)));
@@ -887,8 +902,8 @@ async function reload(){
   [q,i,p].forEach(chk);
   S.quests=q.data.map(r=>({id:r.id,from:r.from_role||'me',title:r.title,desc:r.descr,place:r.place,icon:r.icon,reward:r.reward,
     lat:r.lat,lng:r.lng,unlock:r.unlock_at?Date.parse(r.unlock_at):null,created:Date.parse(r.created_at),done:r.done,req:!!r.done_req_at,seen:{me:r.seen_me,bf:r.seen_bf}}));
-  S.items=i.data.map(r=>({id:r.id,owner:r.owner||'me',title:r.title,descr:r.descr,icon:r.icon,price:r.price}));
-  S.purchases=p.data.map(r=>({id:r.id,buyer:r.buyer||'bf',title:r.title,icon:r.icon,price:r.price,created:Date.parse(r.created_at),used:r.used,useReq:!!r.use_req_at}));
+  S.items=i.data.map(r=>({id:r.id,owner:r.owner||'me',unlock:r.unlock||null,title:r.title,descr:r.descr,icon:r.icon,price:r.price}));
+  S.purchases=p.data.map(r=>({id:r.id,buyer:r.buyer||'bf',unlock:r.unlock||null,title:r.title,icon:r.icon,price:r.price,created:Date.parse(r.created_at),used:r.used,useReq:!!r.use_req_at}));
   const m=await sb.from('messages').select('*').order('created_at',{ascending:false}).limit(100);
   if(!m.error) S.messages=m.data.map(r=>({id:r.id,from:r.from_role,body:r.body,created:Date.parse(r.created_at),seen:r.seen}));
   render(); notifyChanges(); checkInbox();
