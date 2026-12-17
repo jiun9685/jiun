@@ -32,7 +32,7 @@ html,body{margin:0;height:100%;background:var(--ink);font-family:Pretendard,-app
   display:flex;align-items:center;gap:10px;background:linear-gradient(var(--ink) 55%,rgba(20,23,43,0))}
 .logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:20px;letter-spacing:.5px}
 .badge{width:30px;height:30px;border-radius:5px;background:var(--pink) url(logo.jpg) center/cover;color:transparent;display:grid;place-items:center;font-weight:800;font-size:0;flex:none}   /* 로고 = GTA 포스터 두 사람 */
-.badge.bf{background:var(--sky)}
+.badge.bf{background:var(--sky);color:#fff;font-size:15px}
 .hearts{margin-left:auto;display:flex;gap:6px}
 .bgmbtn{display:none;margin-left:auto;margin-right:8px;width:36px;height:36px;border-radius:50%;border:1.5px solid rgba(255,255,255,.25);background:rgba(18,20,41,.85);color:#fff;font-size:16px;cursor:pointer}
 .bgmbtn.on{display:grid;place-items:center}.bgmbtn.off{display:grid;place-items:center;opacity:.45}
@@ -90,7 +90,7 @@ html,body{margin:0;height:100%;background:var(--ink);font-family:Pretendard,-app
 .qdesc .rw{color:var(--pink2);font-weight:800}
 .qdesc .again{display:inline-block;margin-top:6px;font-size:12px;color:var(--sub);text-decoration:underline;cursor:pointer}
 /* 처음 볼 때 뜨는 문자 팝업 */
-.msg{position:fixed;inset:0;z-index:60;background:rgba(10,12,30,.55);display:none;align-items:center;justify-content:center;padding:24px}
+.msg{position:fixed;inset:0;z-index:1450;background:rgba(10,12,30,.55);display:none;align-items:center;justify-content:center;padding:24px}
 .msg.show{display:flex;animation:msgin .25s ease}
 @keyframes msgin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .msg .box{width:min(320px,100%)}
@@ -211,6 +211,29 @@ html,body{margin:0;height:100%;background:var(--ink);font-family:Pretendard,-app
 @media (max-width:520px){.rel .pill{font-size:14px;gap:8px;padding:9px 12px;bottom:calc(env(safe-area-inset-bottom) + 22px)}.rel .exit{bottom:calc(env(safe-area-inset-bottom) + 18px)}}
 @media (max-aspect-ratio:4/5){.rel .photo{height:72%}.rel .nm{top:7%}}
 .bottom .btn{white-space:nowrap}
+/* ===== 시트 안 탭 ===== */
+.stabs .cnt{position:static;display:inline-grid;margin-left:4px;border:0;min-width:18px;height:18px;font-size:11px;vertical-align:1px}
+.stabs{display:flex;gap:6px;margin:-4px 0 14px}
+.stabs button{flex:1;border:1px solid var(--line);background:var(--navy2);color:var(--sub);font:inherit;font-weight:800;font-size:14px;padding:9px 0;cursor:pointer}
+.stabs button.on{background:var(--pink);border-color:var(--pink);color:#fff}
+/* ===== 애정표현 메시지 ===== */
+.tr{margin-left:auto;display:flex;align-items:center;gap:8px}
+.tr .bgmbtn,.tr .hearts{margin:0}
+.mbtn{position:relative;width:36px;height:36px;border-radius:50%;border:1.5px solid rgba(255,255,255,.25);background:rgba(18,20,41,.85);font-size:17px;display:grid;place-items:center;cursor:pointer;padding:0}
+.msg .mkick{font-size:11px;font-weight:800;color:#fff;background:var(--pink);padding:2px 7px;margin-left:auto}
+.msg .mav.bf{background:var(--sky)}
+.msg .mtime{margin:6px 6px 0 0;text-align:right;font-size:11.5px;color:#d9dbef;text-shadow:0 1px 3px #000}
+.msg .obtns{display:flex;gap:10px;justify-content:center;margin-top:14px}
+.msg .obtns .ok{margin:0}
+.msg .ok.ghost{background:rgba(27,30,58,.9);border:1.5px solid rgba(255,255,255,.35)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chips button{border:1px solid var(--line);background:var(--navy2);color:var(--txt);font:inherit;font-size:13px;padding:6px 11px;border-radius:999px;cursor:pointer}
+.mlist{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.mrow{display:flex;flex-direction:column;max-width:82%}
+.mrow.mine{align-self:flex-end;align-items:flex-end}
+.mrow .b{padding:9px 12px;font-size:14px;line-height:1.5;border-radius:4px 16px 16px 16px;background:#fff;color:#1b1e3a;word-break:keep-all;white-space:pre-wrap}
+.mrow.mine .b{background:var(--pink);color:#fff;border-radius:16px 4px 16px 16px}
+.mrow .s{font-size:11px;color:var(--sub);margin-top:3px}
 @media (max-width:400px){.bottom{gap:8px}.bottom .btn{font-size:14px;padding:14px 11px}.bottom .ghost{padding:14px 11px}}
 </style>
 </head>
@@ -220,8 +243,11 @@ html,body{margin:0;height:100%;background:var(--ink);font-family:Pretendard,-app
 <div class="intro" id="intro"><div class="press">TAP TO START<small>탭해서 시작</small></div></div>
 <div class="top">
   <div class="logo"><div class="badge">J</div>Jiun</div>
-  <button class="bgmbtn" id="bgmbtn" onclick="BGM.toggle()" aria-label="배경음악">♪</button>
-  <div class="hearts" id="hearts" onclick="openRel()" style="cursor:pointer"></div>
+  <div class="tr">
+    <button class="bgmbtn" id="bgmbtn" onclick="BGM.toggle()" aria-label="배경음악">♪</button>
+    <button class="mbtn" id="mbtn" onclick="openMsgs()" aria-label="메시지">💌</button>
+    <div class="hearts" id="hearts" onclick="openRel()" style="cursor:pointer"></div>
+  </div>
 </div>
 <div class="who" id="who"></div>
 <div class="toast" id="toast"></div>
@@ -254,7 +280,7 @@ let PEOPLE = {
   me: { name:'Jiun', badge:'J', home:{lat:37.5663, lng:126.9019}, homeLabel:'우리집 · 마포' },
   bf: { name:'준영', badge:'J', home:{lat:37.4786, lng:127.1446}, homeLabel:'준영이네 · 위례' }
 };
-const KEY = 'jiun-demo-v2';
+const KEY = 'jiun-demo-v3';
 
 /* ===== 아이콘 ===== */
 const ICONS = {
@@ -292,6 +318,11 @@ function subj(n){const c=n.charCodeAt(n.length-1);
   if(c>=0xAC00&&c<=0xD7A3) return n+((c-0xAC00)%28?'이가':'가');
   return n+(/[aeiou]$/i.test(n)?'가':'이가')}
 const other = p => p==='me'?'bf':'me';
+const myRole = () => S.realRole||S.viewer;
+const dispName = p => p==='me'&&PEOPLE.me.name==='Jiun' ? '지언' : PEOPLE[p].name;
+const senderPic = p => p==='me'?(HOME_PHOTO.avatar||HOME_PHOTO.me):HOME_PHOTO.bf;
+const badgeHtml = p => `<div class="badge ${p}">${esc(PEOPLE[p].badge)}</div>`;
+const nameI = p => subj(dispName(p)).slice(0,-1);   // '준영이', '지언이'
 const md = t => {const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()}`};
 
 /* ===== 데이터 ===== */
@@ -302,25 +333,31 @@ function seed(){
       {id:'q1',from:'me',title:'가구 조립하기',desc:'이 아파트는 가구가 제공되지 않아요.',icon:'home',reward:1,place:'위례 준영이네',lat:37.4801,lng:127.1471,created:now-5*h,done:false,seen:{me:true,bf:true}},
       {id:'q2',from:'me',title:'망원시장 떡볶이 사 오기',desc:'제발요오오오!',icon:'food',reward:1,place:'망원시장',lat:37.5560,lng:126.9055,created:now-h,done:false,seen:{me:true,bf:false}},
       {id:'q3',from:'me',title:'그녀의 드라이클리닝 픽업하기',desc:'세탁소 사장님께 이름 말하면 돼요.',icon:'shirt',reward:1,place:'합정역 근처 세탁소',lat:37.5497,lng:126.9138,created:now-2*h,done:false,seen:{me:true,bf:false}},
-      {id:'q4',from:'me',title:'편의점 아이스크림 사 오기',desc:'',icon:'bag',reward:1,place:'위례 편의점',lat:37.4768,lng:127.1418,created:now-30*h,done:true,seen:{me:true,bf:true}}
+      {id:'q4',from:'me',title:'편의점 아이스크림 사 오기',desc:'',icon:'bag',reward:1,place:'위례 편의점',lat:37.4768,lng:127.1418,created:now-30*h,done:true,seen:{me:true,bf:true}},
+      {id:'q5',from:'bf',title:'케이크 같이 먹기',desc:'퇴근하고 망원동에서 보자!',icon:'food',reward:1,place:'망원동 카페',lat:37.5585,lng:126.9010,created:now-3*h,done:false,seen:{me:false,bf:true}},
+      {id:'q6',from:'bf',title:'한강 산책 같이 하기',desc:'',icon:'heart',reward:1,place:'망원한강공원',lat:37.5530,lng:126.8960,created:now-26*h,done:true,seen:{me:true,bf:true}}
     ],
     items:[
-      {id:'s1',title:'데이트 메뉴 고르기권',descr:'다음 데이트 메뉴는 준영 마음대로',icon:'food',price:3},
-      {id:'s2',title:'영화 고르기권',descr:'',icon:'movie',price:4},
-      {id:'s3',title:'안마 10분',descr:'',icon:'hand',price:5},
-      {id:'s4',title:'소원 하나 들어주기',descr:'뭐든지 (상식선에서)',icon:'star',price:10}
+      {id:'s1',owner:'me',title:'데이트 메뉴 고르기권',descr:'다음 데이트 메뉴는 준영 마음대로',icon:'food',price:3},
+      {id:'s2',owner:'me',title:'영화 고르기권',descr:'',icon:'movie',price:4},
+      {id:'s3',owner:'me',title:'안마 10분',descr:'',icon:'hand',price:5},
+      {id:'s4',owner:'me',title:'소원 하나 들어주기',descr:'뭐든지 (상식선에서)',icon:'star',price:10},
+      {id:'s5',owner:'bf',title:'준영표 요리 한 끼',descr:'먹고 싶은 메뉴 말만 해',icon:'food',price:1},
+      {id:'s6',owner:'bf',title:'드라이브 데이트',descr:'',icon:'heart',price:5}
     ],
-    purchases:[]
+    purchases:[],
+    messages:[{id:'m1',from:'me',body:'오늘도 수고했어 ♥ 보고 싶다',created:now-h/3,seen:false}]
   };
 }
-function load(){try{return JSON.parse(localStorage.getItem(KEY))||seed()}catch(e){return seed()}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY))||seed(); d.messages=d.messages||[]; return d}catch(e){return seed()}}
 function save(){ if(!LIVE) localStorage.setItem(KEY,JSON.stringify(S)) }
-let S = LIVE ? {viewer:null,quests:[],items:[],purchases:[]} : load();
+let S = LIVE ? {viewer:null,quests:[],items:[],purchases:[],messages:[]} : load();
 
-/* 준영 하트 = 완료한 퀘스트 보상 합 - 산 것 합 */
-const earned = () => S.quests.filter(q=>q.done).reduce((a,q)=>a+q.reward,0);
-const spent  = () => S.purchases.reduce((a,p)=>a+p.price,0);
-const balance = () => earned()-spent();
+/* 내 하트 = 내가 받아서 완료한 퀘스트 보상 합 - 내가 산 것 합 (각자 따로) */
+const earnedBy = p => S.quests.filter(q=>q.done&&q.from!==p).reduce((a,q)=>a+q.reward,0);
+const spentBy  = p => S.purchases.filter(x=>x.buyer===p).reduce((a,x)=>a+x.price,0);
+const balance  = (p=S.viewer) => earnedBy(p)-spentBy(p);
+const earned   = () => S.quests.filter(q=>q.done).reduce((a,q)=>a+q.reward,0);   // 관계도: 둘이 같이 쌓음
 
 /* ===== 거리 ===== */
 function dist(a,b){const R=6371,t=x=>x*Math.PI/180,dLa=t(b.lat-a.lat),dLo=t(b.lng-a.lng);
@@ -371,6 +408,7 @@ const map = new maplibregl.Map({
 });
 map.touchZoomRotate.disableRotation();
 let markerList = [], pop = null, popId = null;
+const onMap = q => q.from!==S.viewer;   // 지도엔 내가 받은 퀘스트만 (보낸 건 의뢰함)
 const markers = {};
 const ll = o => [o.lng,o.lat];
 function closePop(){ if(pop){pop.remove();pop=null;popId=null} }
@@ -383,7 +421,7 @@ function addMarker(html, pos, onClick, anchor='center'){
 }
 const PREVIEW = () => LIVE && S.realRole && S.viewer!==S.realRole;   // Jiun 이 준영 화면을 미리보는 중
 function previewBlock(){ if(!PREVIEW()) return false; toast('미리보기라 눌러도 바뀌지 않아요',2000); return true }
-const isNew = q => !q.done && S.viewer==='bf' && !q.seen.bf;
+const isNew = q => !q.done && q.from!==S.viewer && !q.seen[S.viewer];   // 내가 받았고 아직 안 본 퀘스트
 const HOME_PHOTO={};   // 집 동그라미 사진 (비공개 보관함 home_me.jpg / home_bf.jpg, 로그인해야 보임)
 async function loadHomePhotos(){
   for(const p of ['me','bf']){ try{ const {data,error}=await sb.storage.from('jiun-private').download('home_'+p+'.jpg');
@@ -399,22 +437,22 @@ function homeHtml(p){
   return `<div class="pin home ${p}"><div class="ring"></div><div class="core">${HOME_PHOTO[p]?`<img src="${HOME_PHOTO[p]}" alt="">`:svg('home')}</div><div class="dist">${esc(homeLabel(p))}</div></div>`;
 }
 function questHtml(q){
-  const c=q.done?'#9a9db3':q.req?'#3fb6ff':locked(q)?'#b46a8f':'#ff4f8b';
+  const c=q.done?'#9a9db3':q.req?'#a66cff':locked(q)?(q.from==='me'?'#b46a8f':'#6a8fb4'):(q.from==='me'?'#ff4f8b':'#2a8ee0');
   return `<div class="qpin ${isNew(q)?'new':''}"><svg class="drop" viewBox="0 0 30 40"><path d="M15 39C15 39 2 24.5 2 14.5a13 13 0 0 1 26 0C28 24.5 15 39 15 39z" fill="${c}" stroke="#fff" stroke-width="2"/></svg>
     <div class="ic">${svg(q.done?'check':locked(q)?'lock':q.icon)}</div></div>`;
 }
 function cardHtml(q){
-  const v=S.viewer, from=PEOPLE.me;
+  const v=S.viewer, f=q.from, to=other(f), mine=f===v;
   let action;
-  if(q.done) action=`<div class="stamp">${v==='me'?esc(PEOPLE.bf.name)+' ':''}퀘스트 완료! ♥ 획득</div>`;
-  else if(v==='me' && q.req) action=`<div class="reqbox">${svg('heart')}${esc(subj(PEOPLE.bf.name))} 완료했대요! 수락하면 ♥${q.reward} 쌓여요</div><div class="qbtns"><button class="btn" onclick="approveQ('${q.id}')">수락</button><button class="btn ghost" onclick="rejectQ('${q.id}')">거절</button></div>`;
-  else if(v==='me') action=`${locked(q)?`<div class="timer">${svg('lock')}${whenTxt(q.unlock)}부터 완료 가능 · <b class="cd" data-t="${q.unlock}">${left(q.unlock-Date.now())}</b></div>`:''}<div class="sent">${esc(PEOPLE.bf.name)}에게 보낸 퀘스트예요.</div><div class="qbtns"><button class="btn" onclick="editQ('${q.id}')">수정</button><button class="btn ghost" onclick="delQ('${q.id}')">삭제</button></div>`;
+  if(q.done) action=`<div class="stamp">${mine?esc(dispName(to))+' ':''}퀘스트 완료! ♥ 획득</div>`;
+  else if(mine && q.req) action=`<div class="reqbox">${svg('heart')}${esc(subj(dispName(to)))} 완료했대요! 수락하면 ♥${q.reward} 쌓여요</div><div class="qbtns"><button class="btn" onclick="approveQ('${q.id}')">수락</button><button class="btn ghost" onclick="rejectQ('${q.id}')">거절</button></div>`;
+  else if(mine) action=`${locked(q)?`<div class="timer">${svg('lock')}${whenTxt(q.unlock)}부터 완료 가능 · <b class="cd" data-t="${q.unlock}">${left(q.unlock-Date.now())}</b></div>`:''}<div class="sent">${esc(dispName(to))}에게 보낸 퀘스트예요.</div><div class="qbtns"><button class="btn" onclick="editQ('${q.id}')">수정</button><button class="btn ghost" onclick="delQ('${q.id}')">삭제</button></div>`;
   else if(locked(q)) action=`<div class="timer">${svg('lock')}${whenTxt(q.unlock)}부터 완료할 수 있어요</div><div class="qbtns"><button class="btn wait" onclick="toast('아직 열리지 않았어요')">남은 시간 <b class="cd" data-t="${q.unlock}">${left(q.unlock-Date.now())}</b></button></div>`;
-  else if(q.req) action=`<div class="reqbox wait">${esc(subj(PEOPLE.me.name))} 확인을 기다리는 중이에요</div><div class="qbtns"><button class="btn ghost" onclick="cancelReqQ('${q.id}')">요청 취소</button></div>`;
+  else if(q.req) action=`<div class="reqbox wait">${esc(subj(dispName(f)))} 확인을 기다리는 중이에요</div><div class="qbtns"><button class="btn ghost" onclick="cancelReqQ('${q.id}')">요청 취소</button></div>`;
   else action=`<div class="qbtns"><button class="btn sky" onclick="doneQ('${q.id}')">완료 요청</button></div>`;
   return `<div class="qcard">${isNew(q)?'<div class="tag">새로운 퀘스트</div>':''}
-    <div class="qhead"><div class="badge">${esc(from.badge)}</div><div class="qtitle">${esc(q.title)}</div></div>
-    <div class="qdesc"><span class="rw">+${svg('heart')}</span> ${esc(subj(from.name))} 이거 정말 고마워할 거예요.${shortDesc(q)}</div>
+    <div class="qhead">${badgeHtml(f)}<div class="qtitle">${esc(q.title)}</div></div>
+    <div class="qdesc"><span class="rw">+${svg('heart')}</span> ${esc(subj(dispName(f)))} 이거 정말 고마워할 거예요.${shortDesc(q)}</div>
     <div class="qfoot"><span>${svg('pin')}${esc(q.place||'지도 위 장소')}</span><span>${fmt(dist(PEOPLE[v].home,q))}</span></div>
     ${action}</div>`;
 }
@@ -428,11 +466,11 @@ function shortDesc(q){
 }
 function showMsg(id, after){
   const q=S.quests.find(x=>x.id===id); if(!q) return;
-  const m=document.getElementById('msg'), me=PEOPLE.me, name=me.name==='Jiun'?'지언':me.name;
-  m.innerHTML=`<div class="box" onclick="event.stopPropagation()"><div class="mfrom"><div class="mav">${(HOME_PHOTO.avatar||HOME_PHOTO.me)?`<img src="${HOME_PHOTO.avatar||HOME_PHOTO.me}" alt="">`:esc(me.badge)}</div>${esc(name)}</div>
+  const m=document.getElementById('msg'), f=q.from, pic=senderPic(f);
+  m.innerHTML=`<div class="box" onclick="event.stopPropagation()"><div class="mfrom"><div class="mav ${f}">${pic?`<img src="${pic}" alt="">`:esc(PEOPLE[f].badge)}</div>${esc(dispName(f))}</div>
     <div class="bub"><b>${esc(q.title)}</b><br>${q.desc?linkify(q.desc).replace(/\n/g,'<br>'):''}</div>
     <button class="ok" id="msgOk">확인</button></div>`;
-  const close=()=>{m.classList.remove('show'); m.onclick=null; if(after) after()};
+  const close=()=>{m.classList.remove('show'); m.onclick=null; if(after) after(); setTimeout(checkInbox,300)};
   m.onclick=close; document.getElementById('msgOk').onclick=close; m.classList.add('show');
 }
 function openQ(q, pan=true){
@@ -442,33 +480,31 @@ function openQ(q, pan=true){
     .setLngLat(ll(q)).setHTML(cardHtml(q)).addTo(map);
   popId=q.id; pop.on('close',()=>{if(popId===q.id)popId=null});
   if(pan) map.easeTo({center:ll(q),offset:[0,150],duration:400});
-  if(isNew(q) && !PREVIEW()){ q.seen.bf=true; save(); if(markers[q.id]) markers[q.id].innerHTML=questHtml(q);
-    if(LIVE) sb.from('quests').update({seen_bf:true}).eq('id',q.id).then(()=>{}); }
+  if(isNew(q) && !PREVIEW()){ const v=S.viewer; q.seen[v]=true; save(); if(markers[q.id]) markers[q.id].innerHTML=questHtml(q);
+    if(LIVE) sb.from('quests').update({['seen_'+v]:true}).eq('id',q.id).then(()=>{}); }
 }
 function render(){
   markerList.forEach(m=>m.remove()); markerList=[];
-  for(const q of S.quests) markers[q.id]=addMarker(questHtml(q),q,()=>openQ(q),'bottom');
+  for(const q of S.quests) if(onMap(q)) markers[q.id]=addMarker(questHtml(q),q,()=>openQ(q),'bottom');
   addMarker(homeHtml('me'),PEOPLE.me.home); addMarker(homeHtml('bf'),PEOPLE.bf.home);   // 집은 위에 (사진 안 가리게)
-  const v=S.viewer;
+  const v=S.viewer, o=other(v);
   document.getElementById('hearts').innerHTML=
-    `<div class="hchip">${svg('heart')}${v==='bf'?'내 하트':esc(PEOPLE.bf.name)} <b>${balance()}</b></div>`;
-  document.getElementById('who').innerHTML = (LIVE && S.realRole!=='me') ? '' : `<span class="lb">${LIVE?'미리보기':'시안용 · 보는 사람'}</span>`+
+    `<div class="hchip">${svg('heart')}내 하트 <b>${balance()}</b></div>`;
+  document.getElementById('who').innerHTML = LIVE ? '' : `<span class="lb">시안용 · 보는 사람</span>`+
     ['me','bf'].map(p=>`<button class="${v===p?'on':''} ${p}" onclick="setViewer('${p}')">${esc(PEOPLE[p].name)}</button>`).join('');
-  const unused=S.purchases.filter(p=>!p.used&&p.useReq).length;
-  const newQ=v==='me'?S.quests.filter(q=>!q.done&&q.req).length:S.quests.filter(isNew).length;
+  const useCnt=S.purchases.filter(p=>p.buyer===o&&!p.used&&p.useReq).length;     // 상대가 내 상품 사용 요청
+  const reqCnt=S.quests.filter(q=>q.from===v&&q.req&&!q.done).length;            // 상대가 내 퀘스트 완료 요청
+  const newCnt=S.quests.filter(isNew).length;
+  const c=n=>n?`<span class="cnt">${n}</span>`:'';
   document.getElementById('bottom').innerHTML =
-    (v==='bf'   // 준영 화면: 상점 | 관계도 | 그녀의 부탁
-      ? `<button class="btn ghost shopbtn" onclick="openShop()">${svg('shop')}상점</button>`+
-        `<button class="btn ghost" onclick="openRel()">관계도</button>`+
-        `<button class="btn ghost" style="flex:1" onclick="openList()">그녀의 부탁${newQ?`<span class="cnt">${newQ}</span>`:''}</button>`
-      : `<button class="btn ghost" onclick="openList()">목록${newQ?`<span class="cnt">${newQ}</span>`:''}</button>`+
-        `<button class="btn ghost" onclick="openRel()">관계도</button>`+
-        `<button class="btn ghost shopbtn" onclick="openShop()">${svg('shop')}상점${unused?`<span class="cnt">${unused}</span>`:''}</button>`+
-        `<button class="btn" onclick="startPlace()">+ 퀘스트 보내기</button>`);
+      `<button class="btn ghost" onclick="openList()">목록${c(newCnt)}</button>`+
+      `<button class="btn ghost shopbtn" onclick="openShop()">${svg('shop')}상점</button>`+
+      `<button class="btn ghost" onclick="openInbox()">의뢰함${c(reqCnt+useCnt)}</button>`+
+      `<button class="btn" onclick="startPlace()">+ 퀘스트 보내기</button>`;
   if(popId){const q=S.quests.find(x=>x.id===popId); if(q) pop.setHTML(cardHtml(q)); else closePop();}
-  if(sheetKind==='shop') openShop(); else if(sheetKind==='list') openList();
+  if(sheetKind==='shop') openShop(); else if(sheetKind==='myshop') openMyShop(); else if(sheetKind==='inbox') openInbox(); else if(sheetKind==='list') openList(); else if(sheetKind==='msgs') renderMsgList();
 }
-function setViewer(p){S.viewer=p;save();closePop();closeSheet();render();if(PREVIEW())toast(PEOPLE.bf.name+' 화면 미리보기예요 · 눌러도 진짜로 바뀌지 않아요',3000);fitBoth(800)}
+function setViewer(p){S.viewer=p;save();closePop();closeSheet();document.getElementById('msg').classList.remove('show');inboxOpen=false;render();if(PREVIEW())toast(PEOPLE.bf.name+' 화면 미리보기예요 · 눌러도 진짜로 바뀌지 않아요',3000);fitBoth(800);checkInbox()}
 
 /* ===== 알림음·배너 (앱이 열려 있을 때) ===== */
 const SND={quest:new Audio('quest.wav'),heart:new Audio('heart.wav')};
@@ -539,9 +575,9 @@ document.addEventListener('visibilitychange',()=>document.hidden?BGM.pause():BGM
   el.onclick=()=>{ BGM.start(); el.classList.add('bye'); setTimeout(()=>el.remove(),700) };
 })();
 function toggleSound(){ soundOn=!soundOn; localStorage.setItem('jiun-sound',soundOn?'on':'off'); if(soundOn)play('quest'); openList() }
-function banner(kicker,title,qid){ const b=document.getElementById('banner');
-  b.innerHTML=`<div class="badge">${esc(PEOPLE.me.badge)}</div><div><span class="k">${esc(kicker)}</span><div class="bt">${esc(title)}</div></div>`;
-  b.onclick=()=>{b.classList.remove('show'); const q=qid&&S.quests.find(x=>x.id===qid); if(q){closeSheet();openQ(q)} else if(!qid) openShop()};
+function banner(kicker,title,qid,who){ const b=document.getElementById('banner');
+  b.innerHTML=`${badgeHtml(who||other(myRole()))}<div><span class="k">${esc(kicker)}</span><div class="bt">${esc(title)}</div></div>`;
+  b.onclick=()=>{b.classList.remove('show'); if(typeof qid==='function'){ qid(); return } const q=qid&&S.quests.find(x=>x.id===qid); if(q){closeSheet();openQ(q)} else if(!qid) openShop()};
   b.classList.add('show'); clearTimeout(banner.t); banner.t=setTimeout(()=>b.classList.remove('show'),4500) }
 /* 남은 시간 1초마다, 시간이 되면 카드 새로 그림 */
 setInterval(()=>{ const now=Date.now(); let opened=false;
@@ -581,24 +617,28 @@ let prevSnap=null;
 function notifyChanges(){
   const ids=(a,f)=>new Set(a.filter(f).map(x=>x.id));
   const snap={q:ids(S.quests,()=>1),done:ids(S.quests,q=>q.done),req:ids(S.quests,q=>q.req&&!q.done),
-    p:ids(S.purchases,()=>1),used:ids(S.purchases,p=>p.used),ureq:ids(S.purchases,p=>p.useReq&&!p.used)};
+    p:ids(S.purchases,()=>1),used:ids(S.purchases,p=>p.used),ureq:ids(S.purchases,p=>p.useReq&&!p.used),
+    m:ids(S.messages,()=>1)};
   const fresh=(a,k,f)=>a.filter(x=>f(x)&&!prevSnap[k].has(x.id));
   if(prevSnap){
-    if((S.realRole||S.viewer)==='bf'){
-      const nq=S.quests.filter(q=>!prevSnap.q.has(q.id));
-      const nd=fresh(S.quests,'done',q=>q.done), nr=S.quests.filter(q=>prevSnap.req.has(q.id)&&!q.req&&!q.done),
-            nu=fresh(S.purchases,'used',p=>p.used), nur=S.purchases.filter(p=>prevSnap.ureq.has(p.id)&&!p.useReq&&!p.used);
-      if(nq.length){ play('quest'); banner('새로운 퀘스트', nq[nq.length-1].title, nq[nq.length-1].id) }
-      else if(nd.length){ play('heart'); banner('퀘스트 완료! ♥ 획득', nd[nd.length-1].title, nd[nd.length-1].id) }
-      else if(nr.length){ banner('완료 요청이 거절됐어요', nr[nr.length-1].title, nr[nr.length-1].id) }
-      else if(nu.length){ play('heart'); banner('사용 완료!', nu[nu.length-1].title, null) }
-      else if(nur.length){ banner('사용 요청이 거절됐어요', nur[nur.length-1].title, null) }
-    }else{
-      const nr=fresh(S.quests,'req',q=>q.req&&!q.done), np=fresh(S.purchases,'p',()=>1), nur=fresh(S.purchases,'ureq',p=>p.useReq&&!p.used);
-      if(nr.length){ play('heart'); banner(PEOPLE.bf.name+' 완료 요청!', nr[nr.length-1].title, nr[nr.length-1].id) }
-      else if(nur.length){ play('heart'); banner(PEOPLE.bf.name+' 사용 요청!', nur[nur.length-1].title, null) }
-      else if(np.length){ play('heart'); banner(PEOPLE.bf.name+' 해금!', np[np.length-1].title, null) }
-    }
+    if(!PREVIEW() && S.messages.some(x=>x.from!==myRole()&&!x.seen&&!prevSnap.m.has(x.id))) play('quest');   // 새 메시지 (창은 checkInbox 가 띄움)
+    const v=myRole(), o=other(v), on=dispName(o), L=a=>a[a.length-1];
+    const nq=S.quests.filter(q=>q.from===o&&!prevSnap.q.has(q.id));                       // 받은 새 퀘스트
+    const rq=fresh(S.quests,'req',q=>q.from===v&&q.req&&!q.done);                          // 상대가 내 퀘스트 완료 요청
+    const nd=fresh(S.quests,'done',q=>q.done&&q.from===o);                                 // 내 완료 요청이 수락됨
+    const nr=S.quests.filter(q=>q.from===o&&prevSnap.req.has(q.id)&&!q.req&&!q.done);      // 내 완료 요청이 거절됨
+    const ur=fresh(S.purchases,'ureq',p=>p.buyer===o&&p.useReq&&!p.used);                 // 상대 사용 요청
+    const np=fresh(S.purchases,'p',p=>p.buyer===o);                                        // 상대가 내 상품 해금
+    const nu=fresh(S.purchases,'used',p=>p.buyer===v&&p.used);                             // 내 사용 요청 수락
+    const nur=S.purchases.filter(p=>p.buyer===v&&prevSnap.ureq.has(p.id)&&!p.useReq&&!p.used);
+    if(nq.length){ play('quest'); banner('새로운 퀘스트', L(nq).title, L(nq).id, o) }
+    else if(rq.length){ play('heart'); banner(on+' 완료 요청!', L(rq).title, L(rq).id, o) }
+    else if(nd.length){ play('heart'); banner('퀘스트 완료! ♥ 획득', L(nd).title, L(nd).id, o) }
+    else if(nr.length){ banner('완료 요청이 거절됐어요', L(nr).title, L(nr).id, o) }
+    else if(ur.length){ play('heart'); banner(on+' 사용 요청!', L(ur).title, openMyShop, o) }
+    else if(np.length){ play('heart'); banner(on+' 해금!', L(np).title, openMyShop, o) }
+    else if(nu.length){ play('heart'); banner('사용 완료!', L(nu).title, null, o) }
+    else if(nur.length){ banner('사용 요청이 거절됐어요', L(nur).title, null, o) }
   }
   prevSnap=snap;
 }
@@ -614,12 +654,12 @@ function toast(t,ms=1800){const el=document.getElementById('toast');el.textConte
   clearTimeout(toast.t); if(ms) toast.t=setTimeout(()=>el.style.display='none',ms)}
 
 // 준영: 완료 요청 → 지언: 수락하면 완료 + 하트, 거절하면 요청만 지움
-const reopen = id => { const q=S.quests.find(x=>x.id===id); if(q) openQ(q,false) };
+const reopen = id => { if(sheetKind==='inbox') return; const q=S.quests.find(x=>x.id===id); if(q) openQ(q,false) };
 async function setQ(id, demo, row){ return act(()=>Object.assign(S.quests.find(x=>x.id===id),demo), async()=>chk(await sb.from('quests').update(row).eq('id',id))) }
 async function doneQ(id){
   if(previewBlock()) return;
   { const q0=S.quests.find(x=>x.id===id); if(q0&&locked(q0)){ toast('아직 열리지 않았어요'); return } }
-  if(await setQ(id,{req:true},{done_req_at:new Date().toISOString()})){ reopen(id); toast(`완료 요청! ${subj(PEOPLE.me.name)} 수락하면 ♥가 쌓여요`,2600) }
+  if(await setQ(id,{req:true},{done_req_at:new Date().toISOString()})){ reopen(id); toast(`완료 요청! ${subj(dispName(other(S.viewer)))} 수락하면 ♥가 쌓여요`,2600) }
 }
 async function cancelReqQ(id){ if(previewBlock()) return;
   if(await setQ(id,{req:false},{done_req_at:null})) reopen(id) }
@@ -633,9 +673,9 @@ async function delQ(id){ if(!confirm('이 퀘스트를 지울까요?'))return; c
 
 /* ===== 퀘스트 보내기·수정 (Jiun만) ===== */
 let placing=false, draft=null;
-function startPlace(){ if(S.viewer!=='me')return; draft={icon:'star',title:'',desc:'',place:''};
+function startPlace(){ draft={icon:'star',title:'',desc:'',place:''};
   placing=true;closePop();closeSheet();toast('지도에서 퀘스트 위치를 눌러 주세요',0) }
-function editQ(id){ const q=S.quests.find(x=>x.id===id); if(!q||S.viewer!=='me')return;
+function editQ(id){ const q=S.quests.find(x=>x.id===id); if(!q||q.from!==S.viewer)return;
   draft={id:q.id,title:q.title,desc:q.desc||'',place:q.place||'',icon:q.icon,lat:q.lat,lng:q.lng,unlock:q.unlock||null};
   closePop(); openForm() }
 function movePlace(){ keepDraft(); placing=true; closeSheet(); toast('새 위치를 지도에서 눌러 주세요',0) }
@@ -653,7 +693,7 @@ function keepDraft(){ const g=i=>document.getElementById(i); if(!g('fT'))return;
 function toLocalInput(t){ const d=new Date(t), z=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}` }
 function openForm(){
   const edit=!!draft.id;
-  sheet(`<h3><div class="badge">${esc(PEOPLE.me.badge)}</div>${edit?'퀘스트 수정':esc(PEOPLE.bf.name)+'에게 보낼 퀘스트'}</h3>
+  sheet(`<h3>${badgeHtml(S.viewer)}${edit?'퀘스트 수정':esc(dispName(other(S.viewer)))+'에게 보낼 퀘스트'}</h3>
     <div class="field"><label>퀘스트 이름</label><input id="fT" placeholder="예: 드라이클리닝 픽업하기" maxlength="30" value="${esc(draft.title)}"></div>
     <div class="field"><label>한마디</label><textarea id="fD" placeholder="예: 제발요오오오!" maxlength="80">${esc(draft.desc)}</textarea></div>
     <div class="field"><label>완료 가능 시간 (선택 · 비우면 바로 가능)</label><div class="ufield"><input id="fU" type="datetime-local" value="${draft.unlock?toLocalInput(draft.unlock):''}"><button type="button" class="btn ghost" onclick="document.getElementById('fU').value=''">없음</button></div></div>
@@ -669,42 +709,65 @@ async function submitQ(){
   document.getElementById('fGo').disabled=true;
   const f={title:t,desc:draft.desc.trim(),place:draft.place.trim(),icon:draft.icon,reward:1,lat:draft.lat,lng:draft.lng,unlock:draft.unlock||null};
   const row={title:f.title,descr:f.desc,place:f.place,icon:f.icon,reward:f.reward,lat:f.lat,lng:f.lng,unlock_at:f.unlock?new Date(f.unlock).toISOString():null};
-  let id=draft.id, ok;
+  let id=draft.id, ok; const v=S.viewer, o=other(v);
   if(id){
-    ok=await act(()=>{const q=S.quests.find(x=>x.id===id); Object.assign(q,f); q.seen.bf=false},
-      async()=>chk(await sb.from('quests').update({...row,seen_bf:false}).eq('id',id)));
+    ok=await act(()=>{const q=S.quests.find(x=>x.id===id); Object.assign(q,f); q.seen[o]=false},
+      async()=>chk(await sb.from('quests').update({...row,['seen_'+o]:false}).eq('id',id)));
   }else{
     id='q'+Date.now();
-    ok=await act(()=>S.quests.push({id,from:'me',...f,created:Date.now(),done:false,seen:{me:true,bf:false}}), async()=>{
-      id=chk(await sb.from('quests').insert(row).select('id').single()).data.id });
+    ok=await act(()=>S.quests.push({id,from:v,...f,created:Date.now(),done:false,seen:{[v]:true,[o]:false}}), async()=>{
+      id=chk(await sb.from('quests').insert({...row,from_role:v,seen_me:v==='me',seen_bf:v==='bf'}).select('id').single()).data.id });
   }
   closeSheet(); const nq=S.quests.find(x=>x.id===id); if(ok&&nq) openQ(nq);
 }
 
 /* ===== 해금 상점 ===== */
-function openShop(){
-  const v=S.viewer, bal=balance();
-  const items=[...S.items].sort((a,b)=>a.price-b.price);
-  const itemRow=it=>{
-    const lock = v==='bf' && bal<it.price;
-    const right = v==='bf'
-      ? (lock ? `<div class="lock">${svg('lock')}♥${it.price-bal} 더 필요</div>`
-              : `<button class="btn sky mini" onclick="buy('${it.id}')">♥${it.price} 구매</button>`)
-      : `<div class="r">♥${it.price}</div><button class="btn ghost mini" onclick="openItemForm('${it.id}')">수정</button><button class="btn ghost mini" onclick="delItem('${it.id}')">삭제</button>`;
+const byPrice=(a,b)=>a.price-b.price, byNew=(a,b)=>b.created-a.created;
+const secOf=(h,a,f,empty)=>`<h4>${h} (${a.length})</h4>`+(a.length?a.map(f).join(''):`<div class="empty">${empty}</div>`);
+const pHead=p=>`<div class="ic">${svg(p.icon)}</div><div class="grow"><div class="t">${esc(p.title)}</div><div class="s">${md(p.created)} 구매 · ♥${p.price}`;
+function sheetTabs(list, cur){ return `<div class="stabs">${list.map(([k,label,fn,n])=>`<button class="${k===cur?'on':''}" onclick="${fn}()">${label}${n?`<span class="cnt">${n}</span>`:''}</button>`).join('')}</div>` }
+function inboxTabs(cur){   // 의뢰함: 보낸 퀘스트 | 내 가게
+  const v=S.viewer, o=other(v);
+  const useCnt=S.purchases.filter(p=>p.buyer===o&&!p.used&&p.useReq).length, reqCnt=S.quests.filter(q=>q.from===v&&q.req&&!q.done).length;
+  return sheetTabs([['inbox','보낸 퀘스트','openInbox',reqCnt],['myshop','내 가게','openMyShop',useCnt]],cur) }
+function openShop(){   // 상대 상품 사기 + 내가 산 것
+  const v=S.viewer, o=other(v), bal=balance();
+  const theirs=S.items.filter(i=>i.owner===o).sort(byPrice), myBuys=S.purchases.filter(p=>p.buyer===v).sort(byNew);
+  const buyRow=it=>{ const lock=bal<it.price;
     return `<div class="item static ${lock?'locked':''}"><div class="ic">${svg(lock?'lock':it.icon)}</div>
-      <div class="grow"><div class="t">${esc(it.title)}</div>${it.descr?`<div class="s">${linkify(it.descr)}</div>`:''}${lock?`<div class="s">♥${it.price}</div>`:''}</div>${right}</div>`;
-  };
-  const ps=[...S.purchases].sort((a,b)=>b.created-a.created);
-  const pRow=p=>`<div class="item static ${p.used?'done':''}"><div class="ic">${svg(p.icon)}</div>
-    <div class="grow"><div class="t">${esc(p.title)}</div><div class="s">${md(p.created)} 구매 · ♥${p.price}${!p.used&&p.useReq&&v==='bf'?' · <b style="color:var(--sky)">확인 대기</b>':''}</div></div>
-    ${p.used?'<span class="state used">사용 완료</span>'
-      :v==='me'?(p.useReq?`<span class="state">사용 요청!</span><button class="btn mini" onclick="useP('${p.id}')">수락</button><button class="btn ghost mini" onclick="rejectUse('${p.id}')">거절</button>`:'<span class="state">사용 전</span>')
-      :(p.useReq?`<button class="btn ghost mini" onclick="cancelUse('${p.id}')">요청 취소</button>`:`<button class="btn sky mini" onclick="reqUse('${p.id}')">사용하기</button>`)}</div>`;
-  sheet(`<h3>${svg('shop')}해금 상점<span class="bal">${svg('heart')}${v==='bf'?'내 하트':esc(PEOPLE.bf.name)} ${bal}</span></h3>
-    ${v==='me'?'<button class="btn" style="width:100%" onclick="openItemForm()">+ 상품 올리기</button>':
-      `<div class="s" style="font-size:13px;color:var(--sub)">퀘스트를 완료하고 모은 하트로 ${esc(subj(PEOPLE.me.name).slice(0,-1))}의 선물을 해금하세요.</div>`}
-    <div class="list"><h4>상품 (${items.length})</h4>${items.length?items.map(itemRow).join(''):'<div class="empty">아직 상품이 없어요</div>'}
-    <h4>구매한 것 (${ps.length})</h4>${ps.length?ps.map(pRow).join(''):'<div class="empty">아직 없어요</div>'}</div>`,'shop');
+      <div class="grow"><div class="t">${esc(it.title)}</div>${it.descr?`<div class="s">${linkify(it.descr)}</div>`:''}${lock?`<div class="s">♥${it.price}</div>`:''}</div>
+      ${lock?`<div class="lock">${svg('lock')}♥${it.price-bal} 더 필요</div>`:`<button class="btn sky mini" onclick="buy('${it.id}')">♥${it.price} 구매</button>`}</div>` };
+  const boughtRow=p=>`<div class="item static ${p.used?'done':''}">${pHead(p)}${!p.used&&p.useReq?' · <b style="color:var(--sky)">확인 대기</b>':''}</div></div>
+      ${p.used?'<span class="state used">사용 완료</span>':p.useReq?`<button class="btn ghost mini" onclick="cancelUse('${p.id}')">요청 취소</button>`:`<button class="btn sky mini" onclick="reqUse('${p.id}')">사용하기</button>`}</div>`;
+  sheet(`<h3>${svg('shop')}해금 상점<span class="bal">${svg('heart')}내 하트 ${bal}</span></h3>
+    <div class="s" style="font-size:13px;color:var(--sub)">퀘스트를 완료하고 모은 하트로 ${esc(nameI(o))}의 선물을 해금하세요.</div>
+    <div class="list">${secOf(esc(nameI(o))+'의 상품',theirs,buyRow,'아직 상품이 없어요')}
+    ${secOf('내가 산 것',myBuys,boughtRow,'아직 없어요')}</div>`,'shop');
+}
+function openMyShop(){   // 내 상품 올리기 + 상대가 산 것 사용 수락
+  const v=S.viewer, o=other(v);
+  const mine=S.items.filter(i=>i.owner===v).sort(byPrice), sold=S.purchases.filter(p=>p.buyer===o).sort((a,b)=>(!!b.useReq&&!b.used)-(!!a.useReq&&!a.used)||byNew(a,b));
+  const myRow=it=>`<div class="item static"><div class="ic">${svg(it.icon)}</div>
+      <div class="grow"><div class="t">${esc(it.title)}</div>${it.descr?`<div class="s">${linkify(it.descr)}</div>`:''}</div>
+      <div class="r">♥${it.price}</div><button class="btn ghost mini" onclick="openItemForm('${it.id}')">수정</button><button class="btn ghost mini" onclick="delItem('${it.id}')">삭제</button></div>`;
+  const soldRow=p=>`<div class="item static ${p.used?'done':''}">${pHead(p)}</div></div>
+      ${p.used?'<span class="state used">사용 완료</span>':p.useReq?`<span class="state">사용 요청!</span><button class="btn mini" onclick="useP('${p.id}')">수락</button><button class="btn ghost mini" onclick="rejectUse('${p.id}')">거절</button>`:'<span class="state">사용 전</span>'}</div>`;
+  sheet(`<h3>의뢰함</h3>${inboxTabs('myshop')}
+    <div class="list">${secOf(esc(nameI(o))+' 산 것',sold,soldRow,'아직 없어요')}
+    ${secOf('내가 올린 상품',mine,myRow,'아직 없어요')}
+    <button class="btn" style="width:100%;margin-top:10px" onclick="openItemForm()">+ 상품 올리기</button></div>`,'myshop');
+}
+function openInbox(){   // 의뢰함: 내가 보낸 퀘스트 (완료 요청 수락)
+  const v=S.viewer, o=other(v), mine=S.quests.filter(q=>q.from===v);
+  const req=mine.filter(q=>q.req&&!q.done).sort(byNew), open=mine.filter(q=>!q.req&&!q.done).sort(byNew), done=mine.filter(q=>q.done).sort(byNew);
+  const reqRow=q=>`<div class="item static"><div class="ic">${svg(q.icon)}</div><div class="grow"><div class="t">${esc(q.title)}</div><div class="s">${esc(subj(dispName(o)))} 완료했대요!</div></div>
+      <button class="btn mini" onclick="approveQ('${q.id}')">수락</button><button class="btn ghost mini" onclick="rejectQ('${q.id}')">거절</button></div>`;
+  const row=q=>`<div class="item ${q.done?'done':''}" onclick="goQ('${q.id}')"><div class="ic">${svg(q.done?'check':q.icon)}</div>
+      <div class="grow"><div class="t">${esc(q.title)}</div><div class="s">${esc(q.place||'')}${q.done?'':(q.seen[o]?' · 확인함':' · 아직 안 봄')}${locked(q)?` · ⏳<span class="cd" data-t="${q.unlock}">${left(q.unlock-Date.now())}</span>`:''}</div></div><div class="r">${q.done?'완료':''}</div></div>`;
+  sheet(`<h3>의뢰함</h3>${inboxTabs('inbox')}
+    <div class="list">${secOf('완료 요청',req,reqRow,'기다리는 요청이 없어요')}
+    ${secOf(esc(dispName(o))+'에게 보낸 퀘스트',open,row,'없어요')}
+    ${secOf('완료',done,row,'없어요')}</div>`,'inbox');
 }
 function openItemForm(id){
   const e=id?S.items.find(x=>x.id===id):null; if(id&&!e)return;
@@ -715,7 +778,7 @@ function openItemForm(id){
     <div class="field"><label>아이콘</label>${pickers('iI',PICK_SHOP,draft.icon)}</div>
     <div class="field"><label>가격 (하트 1~99)</label><input id="iP" type="number" min="1" max="99" value="${draft.price}" inputmode="numeric"></div>
     ${e?'<div class="s" style="font-size:12px;color:var(--sub);margin:-4px 0 10px">이미 산 것은 산 때 이름·가격 그대로 남아요.</div>':''}
-    <div class="row"><button class="btn ghost" onclick="openShop()">취소</button><button class="btn" id="iGo" onclick="submitItem()">${e?'저장':'올리기'}</button></div>`,'form');
+    <div class="row"><button class="btn ghost" onclick="openMyShop()">취소</button><button class="btn" id="iGo" onclick="submitItem()">${e?'저장':'올리기'}</button></div>`,'form');
   bindPick('iI','icon');
   setTimeout(()=>document.getElementById('iT')?.focus(),250);
 }
@@ -724,42 +787,88 @@ async function submitItem(){
   if(!t){document.getElementById('iT').focus();return}
   if(!(price>=1&&price<=99)){document.getElementById('iP').focus();return}
   document.getElementById('iGo').disabled=true;
-  const it={id:'s'+Date.now(),title:t,descr:document.getElementById('iD').value.trim(),icon:draft.icon,price};
+  const it={id:'s'+Date.now(),owner:S.viewer,title:t,descr:document.getElementById('iD').value.trim(),icon:draft.icon,price};
   const row={title:it.title,descr:it.descr,icon:it.icon,price};
   if(draft.editId){ const id=draft.editId;
     await act(()=>Object.assign(S.items.find(x=>x.id===id)||{},row), async()=>chk(await sb.from('shop_items').update(row).eq('id',id)));
-  } else await act(()=>S.items.push(it), async()=>chk(await sb.from('shop_items').insert(row)));
-  openShop();
+  } else await act(()=>S.items.push(it), async()=>chk(await sb.from('shop_items').insert({...row,owner:S.viewer})));
+  openMyShop();
 }
 async function delItem(id){ if(!confirm('이 상품을 내릴까요? (이미 산 것은 그대로 남아요)'))return;
   await act(()=>{S.items=S.items.filter(x=>x.id!==id)}, async()=>chk(await sb.from('shop_items').delete().eq('id',id))) }
 async function buy(id){
   if(previewBlock()) return;
-  const it=S.items.find(x=>x.id===id); if(!it)return;
+  const it=S.items.find(x=>x.id===id); if(!it||it.owner===S.viewer)return;
   if(balance()<it.price){alert('하트가 부족해요');return}
   if(!confirm(`'${it.title}'을(를) ♥${it.price}로 살까요?`))return;
-  const ok=await act(()=>S.purchases.push({id:'p'+Date.now(),title:it.title,icon:it.icon,price:it.price,created:Date.now(),used:false}),
+  const ok=await act(()=>S.purchases.push({id:'p'+Date.now(),buyer:S.viewer,title:it.title,icon:it.icon,price:it.price,created:Date.now(),used:false}),
     async()=>chk(await sb.rpc('buy_item',{p_item:id})));
-  if(ok){toast(`해금! ${PEOPLE.me.name}에게 보여 주세요`,2500);play('heart')}
+  if(ok){toast(`해금! ${dispName(other(S.viewer))}에게 보여 주세요`,2500);play('heart')}
 }
 async function setP(id, demo, row){ if(previewBlock()) return false;
   const ok=await act(()=>Object.assign(S.purchases.find(x=>x.id===id),demo), async()=>chk(await sb.from('purchases').update(row).eq('id',id)));
-  if(ok) openShop(); return ok }
+  return ok }
 async function useP(id){ if(await setP(id,{used:true},{used:true,used_at:new Date().toISOString()})) toast('사용 완료!') }
 async function rejectUse(id){ if(!confirm('사용 요청을 거절할까요? 산 것은 그대로 남아요.')) return; await setP(id,{useReq:false},{use_req_at:null}) }
 async function reqUse(id){ const p=S.purchases.find(x=>x.id===id); if(!p) return;
-  if(!confirm(`'${p.title}'을(를) 지금 쓸까요? ${subj(PEOPLE.me.name)} 수락하면 사용 완료돼요.`)) return;
+  if(!confirm(`'${p.title}'을(를) 지금 쓸까요? ${subj(dispName(other(S.viewer)))} 수락하면 사용 완료돼요.`)) return;
   if(await setP(id,{useReq:true},{use_req_at:new Date().toISOString()})) toast('사용 요청을 보냈어요',2200) }
 async function cancelUse(id){ await setP(id,{useReq:false},{use_req_at:null}) }
 
+/* ===== 애정표현 메시지: 둘 다 보내고, 받으면 문자 창이 뜸 ===== */
+const QUICK = ['보고 싶어 ♥','사랑해 ♥','오늘도 고마워','수고했어 오늘도','잘 자 🌙','밥 꼭 챙겨 먹어'];
+let inboxOpen=false;
+function checkInbox(){   // 안 읽은 받은 메시지를 오래된 것부터 하나씩 문자 창으로
+  const box=document.getElementById('msg');
+  if(inboxOpen || box.classList.contains('show') || PREVIEW() || !S.viewer) return;
+  const m=S.messages.filter(x=>x.from!==myRole()&&!x.seen).sort((a,b)=>a.created-b.created)[0];
+  if(!m) return;
+  inboxOpen=true;
+  const f=m.from, pic=senderPic(f);
+  box.innerHTML=`<div class="box" onclick="event.stopPropagation()"><div class="mfrom"><div class="mav ${f}">${pic?`<img src="${pic}" alt="">`:esc(PEOPLE[f].badge)}</div>${esc(dispName(f))}<span class="mkick">💌 메시지</span></div>
+    <div class="bub">${linkify(m.body).replace(/\n/g,'<br>')}</div><div class="mtime">${whenTxt(m.created)}</div>
+    <div class="obtns"><button class="ok ghost" id="mReply">답장</button><button class="ok" id="mOk">확인</button></div></div>`;
+  const done=reply=>{ box.classList.remove('show'); box.onclick=null; m.seen=true; save(); inboxOpen=false;
+    if(LIVE) sb.from('messages').update({seen:true}).eq('id',m.id).then(()=>{});
+    if(sheetKind==='msgs') renderMsgList();
+    if(reply) openMsgs(); else setTimeout(checkInbox,300) };
+  box.onclick=()=>done(false); document.getElementById('mOk').onclick=()=>done(false); document.getElementById('mReply').onclick=()=>done(true);
+  box.classList.add('show');
+}
+function openMsgs(){
+  closePop(); const to=other(myRole());
+  sheet(`<h3>💌 ${esc(dispName(to))}에게 메시지</h3>
+    <div class="chips">${QUICK.map(t=>`<button type="button" onclick="pickQuick(this)">${esc(t)}</button>`).join('')}</div>
+    <div class="field"><textarea id="mT" placeholder="하고 싶은 말을 적어 주세요" maxlength="200" style="height:84px"></textarea></div>
+    <div class="row"><button class="btn ghost" onclick="closeSheet()">닫기</button><button class="btn" id="mGo" onclick="sendMsg()">보내기</button></div>
+    <div class="list"><h4>주고받은 메시지</h4><div class="mlist" id="mlist"></div></div>`,'msgs');
+  renderMsgList();
+}
+function pickQuick(b){ const t=document.getElementById('mT'); t.value=b.textContent; t.focus() }
+function renderMsgList(){
+  const el=document.getElementById('mlist'); if(!el) return; const me=myRole();
+  const list=[...S.messages].sort((a,b)=>b.created-a.created).slice(0,50);
+  el.innerHTML=list.length?list.map(m=>`<div class="mrow ${m.from===me?'mine':''}"><div class="b">${linkify(m.body)}</div>
+    <div class="s">${whenTxt(m.created)}${m.from===me?(m.seen?' · 읽음':' · 안 읽음'):''}</div></div>`).join(''):'<div class="empty">아직 없어요. 첫 메시지를 보내 보세요 ♥</div>';
+}
+async function sendMsg(){
+  if(previewBlock()) return;
+  const t=document.getElementById('mT'), body=t.value.trim(); if(!body){t.focus();return}
+  const b=document.getElementById('mGo'); b.disabled=true;
+  const ok=await act(()=>S.messages.push({id:'m'+Date.now(),from:myRole(),body,created:Date.now(),seen:false}),
+    async()=>chk(await sb.from('messages').insert({from_role:myRole(),body})));
+  b.disabled=false;
+  if(ok){ t.value=''; renderMsgList(); toast('보냈어요 💌'); play('heart') }
+}
+
 /* ===== 목록 ===== */
 function openList(){
-  const v=S.viewer, by=(a,b)=>b.created-a.created;
-  const open=S.quests.filter(q=>!q.done).sort(by), done=S.quests.filter(q=>q.done).sort(by);
+  const v=S.viewer, o=other(v), by=(a,b)=>b.created-a.created;
+  const recv=S.quests.filter(q=>!q.done&&q.from===o).sort(by), sent=S.quests.filter(q=>!q.done&&q.from===v).sort(by), done=S.quests.filter(q=>q.done).sort(by);
   const row=q=>`<div class="item ${q.done?'done':''}" onclick="goQ('${q.id}')"><div class="ic">${svg(q.done?'check':q.icon)}</div>
-    <div class="grow"><div class="t">${esc(q.title)}</div><div class="s">${esc(q.place||'')} · ${fmt(dist(PEOPLE[v].home,q))}${isNew(q)?' · <b style="color:var(--pink2)">NEW</b>':''}${q.req&&!q.done?` · <b style="color:var(--sky)">${v==='me'?'완료 요청':'확인 대기'}</b>`:''}${locked(q)?` · ⏳<span class="cd" data-t="${q.unlock}">${left(q.unlock-Date.now())}</span>`:''}</div></div><div class="r">+♥</div></div>`;
+    <div class="grow"><div class="t">${esc(q.title)}</div><div class="s">${q.done?(q.from===v?esc(dispName(o))+' 완료 · ':'내가 완료 · '):''}${esc(q.place||'')} · ${fmt(dist(PEOPLE[v].home,q))}${isNew(q)?' · <b style="color:var(--pink2)">NEW</b>':''}${q.req&&!q.done?` · <b style="color:var(--sky)">${q.from===v?'완료 요청':'확인 대기'}</b>`:''}${locked(q)?` · ⏳<span class="cd" data-t="${q.unlock}">${left(q.unlock-Date.now())}</span>`:''}</div></div><div class="r">+♥</div></div>`;
   const sec=(h,a)=>`<h4>${h} (${a.length})</h4>`+(a.length?a.map(row).join(''):'<div class="empty">없어요</div>');
-  sheet(`<h3>퀘스트 목록</h3><div class="list">${sec(v==='me'?'진행 중':'받은 퀘스트',open)}${sec('완료',done)}</div>
+  sheet(`<h3>퀘스트 목록</h3><div class="list">${sec('받은 퀘스트',recv)}${sec('완료',done.filter(q=>q.from===o))}</div>
     <button class="reset" onclick="toggleSound()">알림음 ${soundOn?'끄기':'켜기'}</button><br>${LIVE?'<button class="reset" onclick="logout()">로그아웃</button>':'<button class="reset" onclick="resetAll()">시안 데이터 처음으로 되돌리기</button>'}`,'list');
 }
 function goQ(id){const q=S.quests.find(x=>x.id===id);closeSheet();map.jumpTo({zoom:Math.max(map.getZoom(),15)});openQ(q)}
@@ -776,11 +885,13 @@ async function reload(){
     sb.from('shop_items').select('*'),
     sb.from('purchases').select('*')]);
   [q,i,p].forEach(chk);
-  S.quests=q.data.map(r=>({id:r.id,from:'me',title:r.title,desc:r.descr,place:r.place,icon:r.icon,reward:r.reward,
-    lat:r.lat,lng:r.lng,unlock:r.unlock_at?Date.parse(r.unlock_at):null,created:Date.parse(r.created_at),done:r.done,req:!!r.done_req_at,seen:{me:true,bf:r.seen_bf}}));
-  S.items=i.data.map(r=>({id:r.id,title:r.title,descr:r.descr,icon:r.icon,price:r.price}));
-  S.purchases=p.data.map(r=>({id:r.id,title:r.title,icon:r.icon,price:r.price,created:Date.parse(r.created_at),used:r.used,useReq:!!r.use_req_at}));
-  render(); notifyChanges();
+  S.quests=q.data.map(r=>({id:r.id,from:r.from_role||'me',title:r.title,desc:r.descr,place:r.place,icon:r.icon,reward:r.reward,
+    lat:r.lat,lng:r.lng,unlock:r.unlock_at?Date.parse(r.unlock_at):null,created:Date.parse(r.created_at),done:r.done,req:!!r.done_req_at,seen:{me:r.seen_me,bf:r.seen_bf}}));
+  S.items=i.data.map(r=>({id:r.id,owner:r.owner||'me',title:r.title,descr:r.descr,icon:r.icon,price:r.price}));
+  S.purchases=p.data.map(r=>({id:r.id,buyer:r.buyer||'bf',title:r.title,icon:r.icon,price:r.price,created:Date.parse(r.created_at),used:r.used,useReq:!!r.use_req_at}));
+  const m=await sb.from('messages').select('*').order('created_at',{ascending:false}).limit(100);
+  if(!m.error) S.messages=m.data.map(r=>({id:r.id,from:r.from_role,body:r.body,created:Date.parse(r.created_at),seen:r.seen}));
+  render(); notifyChanges(); checkInbox();
 }
 let reloadT=null;
 function enterLogin(msg){document.getElementById('login').classList.add('show');document.getElementById('lErr').textContent=msg||''}
@@ -829,7 +940,7 @@ async function doLogin(e){
 async function logout(){ await sb.auth.signOut(); location.reload() }
 
 (async function boot(){
-  if(!LIVE){ render(); return }
+  if(!LIVE){ render(); checkInbox(); return }
   sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   const {data:{session}} = await sb.auth.getSession();
   if(!session) return enterLogin();
